@@ -98,6 +98,7 @@
   const CUSTOM_FIELD_TEMPLATES = [
     {
       id: 'passportNumber',
+      placeholder: 'Ex. 19AB45678C — vide = généré',
       label: 'Numéro de passeport',
       keywords: 'passeport, passport, n° passeport, passport number',
       value: '{{passportNumber}}',
@@ -106,6 +107,7 @@
     },
     {
       id: 'idCardNumber',
+      placeholder: 'Ex. 123456789012 — vide = généré',
       label: 'Numéro de carte d’identité (CNI)',
       keywords: "carte d'identite, cni, id card, national id, numero identite",
       value: '{{idCardNumber}}',
@@ -113,6 +115,7 @@
     },
     {
       id: 'drivingLicense',
+      placeholder: 'Ex. 123456789012 — vide = généré',
       label: 'Numéro de permis de conduire',
       keywords: 'permis de conduire, driving licence, driver license',
       value: '{{drivingLicense}}',
@@ -120,6 +123,7 @@
     },
     {
       id: 'motherFirstName',
+      placeholder: 'Ex. Marie — vide = généré',
       label: 'Prénom de la mère',
       keywords: 'prenom de la mere, prenom mere, mother first name, prenom maman',
       value: '{{motherFirstName}}',
@@ -127,6 +131,7 @@
     },
     {
       id: 'motherMaidenName',
+      placeholder: 'Ex. Moreau — vide = généré',
       label: 'Nom de jeune fille de la mère',
       keywords: 'nom de jeune fille, maiden name, nom de naissance de la mere',
       value: '{{motherMaidenName}}',
@@ -134,6 +139,7 @@
     },
     {
       id: 'motherLastName',
+      placeholder: 'Ex. Dupont — vide = généré',
       label: 'Nom de la mère',
       keywords: 'nom de la mere, nom mere, mother last name, mother name',
       value: '{{motherLastName}}',
@@ -141,6 +147,7 @@
     },
     {
       id: 'fatherFirstName',
+      placeholder: 'Ex. Jean — vide = généré',
       label: 'Prénom du père',
       keywords: 'prenom du pere, prenom pere, father first name, prenom papa',
       value: '{{fatherFirstName}}',
@@ -148,6 +155,7 @@
     },
     {
       id: 'fatherLastName',
+      placeholder: 'Ex. Dupont — vide = généré',
       label: 'Nom du père',
       keywords: 'nom du pere, nom pere, father last name, father name',
       value: '{{fatherLastName}}',
@@ -155,6 +163,7 @@
     },
     {
       id: 'birthPlace',
+      placeholder: 'Ex. Lyon — vide = généré',
       label: 'Lieu de naissance',
       keywords: 'lieu de naissance, place of birth, ville de naissance, geburtsort',
       value: '{{birthPlace}}',
@@ -162,6 +171,7 @@
     },
     {
       id: 'nationality',
+      placeholder: 'Ex. Française — vide = généré',
       label: 'Nationalité',
       keywords: 'nationalite, nationality, citizenship',
       value: '{{nationality}}',
@@ -169,6 +179,7 @@
     },
     {
       id: 'maritalStatus',
+      placeholder: 'Ex. Célibataire — vide = généré',
       label: 'Situation de famille',
       keywords: 'situation de famille, etat civil, marital status',
       value: '{{maritalStatus}}',
@@ -176,6 +187,7 @@
     },
     {
       id: 'emergencyContact',
+      placeholder: 'Ex. Claire Petit — vide = généré',
       label: 'Personne à prévenir',
       keywords: "contact d'urgence, emergency contact, personne a prevenir",
       value: '{{emergencyContact}}',
@@ -183,6 +195,7 @@
     },
     {
       id: 'socialSecurity',
+      placeholder: 'Ex. REF-12345678 — vide = généré',
       label: 'Numéro de dossier / matricule',
       keywords: 'numero de dossier, matricule, reference dossier, file number',
       value: 'REF-{{digits:8}}',

@@ -101,7 +101,7 @@
 
     <p class="hint">Laissez un champ vide pour utiliser une valeur aléatoire cohérente.</p>
 
-    <div class="grid">
+    <div class="grid" id="data-grid">
       <label class="field"><span>Prénom</span><input type="text" id="c-firstName" autocomplete="off"></label>
       <label class="field"><span>Nom</span><input type="text" id="c-lastName" autocomplete="off"></label>
       <label class="field"><span>E-mail</span><input type="text" id="c-email" autocomplete="off"></label>
@@ -114,42 +114,23 @@
       <label class="field"><span>Fonction</span><input type="text" id="c-jobTitle" autocomplete="off"></label>
     </div>
 
-    <button type="button" id="btn-sample" class="btn">Aperçu d'une identité générée</button>
-    <pre id="sample" class="sample" aria-live="polite"></pre>
-
-    <h2 class="h2">Champs personnalisés</h2>
-    <p class="hint">
-      Ajoutez vos propres champs (passeport, prénom de la mère…). AutoForm les
-      reconnaîtra sur n'importe quel formulaire grâce aux mots-clés.
-    </p>
+    <!-- Les champs ajoutés par l'utilisateur viennent s'insérer ici,
+         dans la même grille visuelle que les champs prédéfinis ci-dessus. -->
+    <div class="grid" id="custom-grid"></div>
 
     <div class="addrow">
       <label class="field" style="flex:1">
-        <span>Ajouter depuis un modèle</span>
+        <span>Ajouter une case</span>
         <select id="tpl-select">
-          <option value="">-- Choisir un modèle --</option>
+          <option value="">-- Choisir --</option>
         </select>
       </label>
       <button type="button" id="btn-add-tpl" class="btn">Ajouter</button>
-      <button type="button" id="btn-add-blank" class="btn">Champ vide</button>
+      <button type="button" id="btn-add-blank" class="btn" title="Créer une case entièrement personnalisée">Autre…</button>
     </div>
 
-    <ul id="custom-list" class="cflist" aria-label="Champs personnalisés définis"></ul>
-
-    <details class="help">
-      <summary>Aide : jetons utilisables dans la valeur</summary>
-      <ul class="tokens">
-        <li><code>{{digits:6}}</code> — 6 chiffres aléatoires</li>
-        <li><code>{{letters:3}}</code> — 3 lettres majuscules</li>
-        <li><code>{{random:8}}</code> — 8 caractères alphanumériques</li>
-        <li><code>{{motherFirstName}}</code>, <code>{{fatherLastName}}</code>, <code>{{passportNumber}}</code>, <code>{{birthPlace}}</code>… — valeurs de l'identité générée</li>
-        <li><code>{{date}}</code>, <code>{{year}}</code>, <code>{{timestamp}}</code></li>
-      </ul>
-      <p class="hint">
-        Mots-clés : séparez-les par des virgules. Une expression régulière est
-        acceptée entre barres obliques, par ex. <code>/n[°o]\s*passeport/</code>.
-      </p>
-    </details>
+    <button type="button" id="btn-sample" class="btn">Aperçu d'une identité générée</button>
+    <pre id="sample" class="sample" aria-live="polite"></pre>
   </section>
 
   <!-- ================= Onglet SITES ================= -->

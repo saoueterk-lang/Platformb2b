@@ -208,26 +208,46 @@ Le clic simule une séquence complète `pointerdown → mousedown → focus → 
   demande a bien été… »), absence de nouvelle étape, CAPTCHA, limite `maxSteps`
   (10 par défaut) ou interruption utilisateur.
 
-### 5 · Champs personnalisés
+### 5 · Cases personnalisées
 
-Onglet **Données → Champs personnalisés** : ajoutez vos propres champs pour tout
-formulaire non couvert par la détection native (passeport, filiation, numéro de
-dossier interne…). Chaque champ combine :
+Onglet **Données**. Sous les cases prédéfinies (Prénom, Nom, E-mail…), une liste
+déroulante **« Ajouter une case »** permet d'en créer de nouvelles : passeport,
+prénom de la mère, nom du père, etc. La case ajoutée apparaît **dans la même
+grille**, avec le même aspect que Prénom ou Nom :
 
-| Propriété | Rôle |
-| --- | --- |
-| **Libellé** | Nom affiché dans l'interface |
-| **Mots-clés** | Motifs de reconnaissance, séparés par des virgules. Une expression régulière est acceptée entre barres obliques : `/n[°o]\s*passeport/` |
-| **Valeur** | Valeur littérale ou gabarit à jetons |
-| **Mode** | `Gabarit` (jetons développés), `Fixe` (valeur telle quelle), `Aléatoire` |
-| **Activation** | Case à cocher, sans supprimer la définition |
+```
+┌─────────────────────────┬─────────────────────────┐
+│ Prénom                  │ Nom                     │
+│ [ Sophie              ] │ [ Bernard             ] │
+├─────────────────────────┼─────────────────────────┤
+│ Numéro de passeport ⚙ ✕ │ Prénom de la mère  ⚙ ✕ │
+│ [ 22FR98765X          ] │ [ Fatima              ] │
+└─────────────────────────┴─────────────────────────┘
+      ↑ vous tapez votre valeur ici
+```
 
-**13 modèles prêts à l'emploi** ajoutables en un clic : numéro de passeport, CNI,
-permis de conduire, prénom/nom du père, prénom/nom de la mère, nom de jeune fille,
-lieu de naissance, nationalité, situation de famille, personne à prévenir, numéro
-de dossier.
+- **Vous saisissez une valeur** → elle est écrite telle quelle dans le formulaire.
+- **Vous laissez la case vide** → une valeur cohérente est générée automatiquement
+  (le placeholder indique le format attendu, ex. `Ex. 19AB45678C — vide = généré`).
+- **✕** retire la case. **⚙** déplie deux réglages avancés : le libellé affiché et
+  les **mots-clés** grâce auxquels AutoForm repère le champ sur les formulaires.
 
-**Jetons disponibles dans une valeur**
+**13 cases proposées** : passeport, CNI, permis de conduire, prénom/nom du père,
+prénom/nom de la mère, nom de jeune fille, lieu de naissance, nationalité,
+situation de famille, personne à prévenir, numéro de dossier. Le bouton
+**« Autre… »** crée une case entièrement libre.
+
+#### Mots-clés de détection
+
+Ils déterminent sur quels champs HTML la case s'applique : séparés par des
+virgules (`passeport, passport, n° passeport`), ou sous forme d'expression
+régulière entre barres obliques (`/n[°o]\s*passeport/`). En cas de
+correspondance multiple, c'est le **mot-clé le plus long** qui gagne — « nom de
+la mère » l'emporte donc sur « nom ».
+
+#### Valeurs dynamiques (optionnel)
+
+Une valeur peut contenir des jetons, développés à chaque remplissage :
 
 | Jeton | Résultat |
 | --- | --- |
@@ -236,23 +256,19 @@ de dossier.
 | `{{random:8}}` | 8 caractères alphanumériques |
 | `{{timestamp}}` | horodatage court (garantit l'unicité) |
 | `{{date}}` / `{{year}}` | date du jour / année courante |
-| `{{motherFirstName}}`, `{{fatherLastName}}`, `{{passportNumber}}`, `{{birthPlace}}`, `{{firstName}}`… | n'importe quelle propriété de l'identité générée |
+| `{{motherFirstName}}`, `{{passportNumber}}`, `{{birthPlace}}`… | propriété de l'identité générée |
 
-Exemple : `Dossier AB-{{digits:4}} — {{motherMaidenName}}` → `Dossier AB-7412 — Moreau`.
-
-**Résolution des conflits** : lorsqu'un champ HTML correspond à plusieurs
-définitions, c'est le **mot-clé le plus long** qui gagne — « nom de la mère »
-l'emporte donc sur « nom ». Un champ personnalisé est également prioritaire sur
-la détection sémantique interne.
+Exemple : `Dossier AB-{{digits:4}}` → `Dossier AB-7412`. Le mode (fixe, gabarit ou
+aléatoire) est déduit automatiquement de ce que vous saisissez.
 
 #### Filiation et documents d'identité en natif
 
-Ces catégories sont désormais reconnues **sans configuration** : prénom/nom du
-père et de la mère, nom de jeune fille, nom des parents, conjoint, personne à
-prévenir, lieu et pays de naissance, nationalité, situation de famille, dates de
-délivrance et d'expiration. Les identités générées sont **cohérentes entre elles** :
-le père porte le nom de famille de l'enfant, la mère un nom de jeune fille distinct,
-et la date d'expiration d'un document est toujours postérieure à sa délivrance.
+Ces catégories sont reconnues **sans configuration** : prénom/nom du père et de la
+mère, nom de jeune fille, parents, conjoint, personne à prévenir, lieu et pays de
+naissance, nationalité, situation de famille, dates de délivrance et d'expiration.
+Les identités générées sont **cohérentes entre elles** : le père porte le nom de
+famille de l'enfant, la mère un nom de jeune fille distinct, et l'expiration d'un
+document est toujours postérieure à sa délivrance.
 
 ### 6 · Options
 
@@ -347,7 +363,7 @@ Réglages par défaut : [`extension/config/settings.json`](extension/config/sett
 
 ```bash
 npm install     # jsdom (unique dépendance, en dev)
-npm test        # 133 tests unitaires
+npm test        # 143 tests unitaires
 npm run lint    # syntaxe, JSON, CSP, cohérence du manifeste
 ```
 
@@ -365,9 +381,9 @@ Couverture (`tests/run-tests.mjs`) :
 | Réglages | exclusions, surcharges par site, fusion profonde |
 | Filiation | prénom/nom du père et de la mère, nom de jeune fille, lieu de naissance, nationalité, situation de famille ; cohérence des liens (père ↔ nom de famille, expiration > délivrance) |
 | Documents d'identité | passeport/CNI bloqués par défaut, débloqués par l'option, OTP et carte bancaire bloqués en toutes circonstances |
-| Champs personnalisés | détection par mot-clé et par regex, priorité au mot-clé le plus long, modes gabarit/fixe/aléatoire, champ désactivé, développement des jetons |
+| Cases personnalisées | détection par mot-clé et par regex, priorité au mot-clé le plus long, valeur saisie écrite telle quelle, case vide → génération, bascule automatique fixe/gabarit/aléatoire, développement des jetons |
 | Libellés ambigus | non-régression : « Nom » vs « Nom complet » vs « Nom de la société », « Carte d'identité » vs « carte bancaire », « shipping » vs « code PIN » |
-| Popup | ajout depuis un modèle, refus des doublons, champ vide, suppression, persistance, accessibilité des contrôles générés |
+| Popup | ajout d'une case dans la grille, case créée vide et prête à la saisie, placeholder d'exemple, mots-clés repliés, enregistrement de la saisie, refus des doublons, suppression, accessibilité (aria-label, aria-expanded) |
 | Manifeste | MV3, service worker, permissions minimales, zéro `host_permission`, fichiers référencés, clé Gecko |
 
 ### Scénarios de la spécification

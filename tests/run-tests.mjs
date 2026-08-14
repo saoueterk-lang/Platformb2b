@@ -638,6 +638,60 @@ await (async () => {
 }
 
 /* ================================================================== */
+/* 10 quater. Bout en bout : la valeur saisie arrive dans le formulaire */
+/* ================================================================== */
+
+console.log('\n■ Cases personnalisées : saisie manuelle vs génération');
+
+await (async () => {
+  const HTML = `
+    <form>
+      <label for="p">Numéro de passeport</label><input id="p" name="passeport" required>
+      <label for="m">Prénom de la mère</label><input id="m" name="mere" required>
+    </form>`;
+
+  const base = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+  base.delays = { betweenFields: 0 };
+  base.highlightFields = false;
+
+  /* --- L'utilisateur a saisi ses propres valeurs --- */
+  const s1 = JSON.parse(JSON.stringify(base));
+  s1.customFields = [
+    { id: 'passportNumber', label: 'Numéro de passeport', keywords: 'passeport, passport', value: '22FR98765X', mode: 'fixed', enabled: true },
+    { id: 'motherFirstName', label: 'Prénom de la mère', keywords: 'prenom de la mere', value: 'Fatima', mode: 'fixed', enabled: true }
+  ];
+  const e1 = makeEnv(HTML);
+  const f1 = e1.AutoForm.FormDetector.selectFillable(e1.AutoForm.FormDetector.scan(s1).fields, s1);
+  await e1.AutoForm.FormFiller.fillAll(f1, s1, {});
+
+  test('la valeur saisie est écrite telle quelle (passeport)', () => {
+    eq(e1.window.document.querySelector('#p').value, '22FR98765X');
+  });
+  test('la valeur saisie est écrite telle quelle (prénom de la mère)', () => {
+    eq(e1.window.document.querySelector('#m').value, 'Fatima');
+  });
+
+  /* --- Cases ajoutées mais laissées vides : génération cohérente --- */
+  const s2 = JSON.parse(JSON.stringify(base));
+  s2.customFields = [
+    { id: 'passportNumber', label: 'Numéro de passeport', keywords: 'passeport, passport', value: '', mode: 'random', enabled: true },
+    { id: 'motherFirstName', label: 'Prénom de la mère', keywords: 'prenom de la mere', value: '', mode: 'random', enabled: true }
+  ];
+  const e2 = makeEnv(HTML);
+  const f2 = e2.AutoForm.FormDetector.selectFillable(e2.AutoForm.FormDetector.scan(s2).fields, s2);
+  await e2.AutoForm.FormFiller.fillAll(f2, s2, {});
+
+  test('case vide → numéro de passeport généré au bon format', () => {
+    const v = e2.window.document.querySelector('#p').value;
+    assert(/^\d{2}[A-Z]{2}\d{4}[A-Z]$/.test(v), 'obtenu : ' + v);
+  });
+  test('case vide → prénom de la mère généré', () => {
+    const v = e2.window.document.querySelector('#m').value;
+    assert(v.length > 1 && v !== '22FR98765X', 'obtenu : ' + v);
+  });
+})();
+
+/* ================================================================== */
 /* 10 bis. Non-régression sur des libellés ambigus du monde réel        */
 /* ================================================================== */
 
@@ -719,25 +773,64 @@ await (async () => {
   test('catalogue de modèles proposé dans la liste', () => {
     assert($('#tpl-select').options.length - 1 >= 10, 'trop peu de modèles');
   });
-  test('liste des champs vide au départ', () => eq($('#custom-list').children.length, 0));
+  test('grille des cases personnalisées vide au départ', () => {
+    eq($('#custom-grid').children.length, 0);
+  });
   test('case « autoriser les documents d’identité » présente', () => assert($('#allowIdentityDocuments')));
 
   $('#tpl-select').value = 'passportNumber';
   click('#btn-add-tpl');
   await settle();
 
-  test('ajout depuis un modèle', () => {
-    eq($('#custom-list').children.length, 1);
-    eq($('#custom-list .cftitle').textContent, 'Numéro de passeport');
+  test('la case ajoutée apparaît dans la grille des données', () => {
+    eq($('#custom-grid').children.length, 1);
+    eq($('#custom-grid .cfname').textContent, 'Numéro de passeport');
   });
-  test('modèle persisté dans le stockage', () => {
-    eq(store.settings.customFields.length, 1);
-    eq(store.settings.customFields[0].value, '{{passportNumber}}');
+  test('la case ajoutée est VIDE et prête à la saisie', () => {
+    const inp = $('#custom-grid .cfield > input[type="text"]');
+    assert(inp, 'aucune zone de saisie');
+    eq(inp.value, '');
   });
-  test('modèle déjà utilisé grisé dans la liste', () => {
-    const opt = [...$('#tpl-select').options].find((o) => o.value === 'passportNumber');
-    assert(opt.disabled, 'le modèle devrait être désactivé');
+  test('un exemple de saisie est affiché en indication', () => {
+    const inp = $('#custom-grid .cfield > input[type="text"]');
+    assert(/ex\.|vide/i.test(inp.placeholder), 'placeholder : ' + inp.placeholder);
   });
+  test('la zone de saisie est étiquetée pour les lecteurs d’écran', () => {
+    eq($('#custom-grid .cfield > input[type="text"]').getAttribute('aria-label'), 'Numéro de passeport');
+  });
+  test('mots-clés masqués par défaut (réglage avancé)', () => {
+    assert($('#custom-grid .cfadv').hidden, 'la zone avancée devrait être repliée');
+  });
+
+  // L'utilisateur saisit SON numéro dans la case.
+  const box = $('#custom-grid .cfield > input[type="text"]');
+  box.value = '22FR98765X';
+  box.dispatchEvent(new w.Event('change', { bubbles: true }));
+  await settle();
+
+  test('la valeur saisie est enregistrée', () => {
+    eq(store.settings.customFields[0].value, '22FR98765X');
+  });
+  test('une saisie littérale bascule en mode « fixe »', () => {
+    eq(store.settings.customFields[0].mode, 'fixed');
+  });
+
+  // Une valeur contenant un jeton doit repasser en mode gabarit.
+  box.value = 'REF-{{digits:4}}';
+  box.dispatchEvent(new w.Event('change', { bubbles: true }));
+  await settle();
+  test('une valeur à jetons bascule en mode « gabarit »', () => {
+    eq(store.settings.customFields[0].mode, 'template');
+  });
+
+  // Vider la case rétablit la génération automatique.
+  box.value = '';
+  box.dispatchEvent(new w.Event('change', { bubbles: true }));
+  await settle();
+  test('vider la case rétablit la génération automatique', () => {
+    eq(store.settings.customFields[0].mode, 'random');
+  });
+
   await test('ajout en double impossible', async () => {
     $('#tpl-select').value = 'passportNumber';
     click('#btn-add-tpl');
@@ -745,20 +838,24 @@ await (async () => {
     eq(store.settings.customFields.length, 1);
   });
 
+  // Ouverture du réglage avancé
+  click('#custom-grid .minibtn');
+  await settle();
+  test('le bouton ⚙ déplie les mots-clés', () => {
+    assert(!$('#custom-grid .cfadv').hidden);
+    eq($('#custom-grid .minibtn').getAttribute('aria-expanded'), 'true');
+  });
+
   click('#btn-add-blank');
   await settle();
-  test('ajout d’un champ vide', () => eq(store.settings.customFields.length, 2));
+  test('ajout d’une case vierge', () => eq(store.settings.customFields.length, 2));
 
-  click('#custom-list .cfitem:last-child .iconbtn');
+  click('#custom-grid .cfield:last-child .minibtn.danger');
   await settle();
-  test('suppression d’un champ', () => eq(store.settings.customFields.length, 1));
+  test('suppression d’une case', () => eq(store.settings.customFields.length, 1));
 
   test('bouton de suppression accessible (aria-label)', () => {
-    assert($('#custom-list .iconbtn').getAttribute('aria-label').includes('Supprimer'));
-  });
-  test('case d’activation associée à un label', () => {
-    const cb = $('#custom-list input[type="checkbox"]');
-    assert(w.document.querySelector(`label[for="${cb.id}"]`), 'label manquant');
+    assert($('#custom-grid .minibtn.danger').getAttribute('aria-label').includes('Retirer'));
   });
 })();
 

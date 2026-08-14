@@ -452,117 +452,121 @@
   }
 
   /** Construit la carte d'édition d'un champ personnalisé. */
+  /**
+   * Construit une case de saisie identique à « Prénom » / « Nom », avec un
+   * petit bouton de suppression et un accès au réglage avancé (mots-clés).
+   */
   function customFieldItem(def, index) {
-    const li = document.createElement('li');
-    li.className = 'cfitem';
+    const wrap = document.createElement('label');
+    wrap.className = 'field cfield';
 
-    /* --- En-tête : activation, titre, suppression --- */
-    const head = document.createElement('div');
-    head.className = 'cfhead';
-
-    const toggle = document.createElement('input');
-    toggle.type = 'checkbox';
-    toggle.checked = def.enabled !== false;
-    toggle.id = 'cf-on-' + index;
-    toggle.addEventListener('change', async () => {
-      settings.customFields[index].enabled = toggle.checked;
-      await persist();
-      announce(`${def.label} ${toggle.checked ? 'activé' : 'désactivé'}`);
-    });
-
-    const lblFor = document.createElement('label');
-    lblFor.className = 'sr-only';
-    lblFor.setAttribute('for', toggle.id);
-    lblFor.textContent = `Activer le champ ${def.label}`;
+    /* --- Ligne de titre : libellé + bouton supprimer --- */
+    const head = document.createElement('span');
+    head.className = 'cflabel';
 
     const title = document.createElement('span');
-    title.className = 'cftitle';
-    title.textContent = def.label || '(sans libellé)';
+    title.className = 'cfname';
+    title.textContent = def.label || 'Champ personnalisé';
+
+    const tools = document.createElement('span');
+    tools.className = 'cftools';
+
+    // Réglage avancé (mots-clés de détection), replié par défaut.
+    const cog = document.createElement('button');
+    cog.type = 'button';
+    cog.className = 'minibtn';
+    cog.textContent = '⚙';
+    cog.title = 'Mots-clés de détection';
+    cog.setAttribute('aria-label', `Réglages de détection pour ${def.label}`);
+    cog.setAttribute('aria-expanded', 'false');
 
     const del = document.createElement('button');
     del.type = 'button';
-    del.className = 'iconbtn';
+    del.className = 'minibtn danger';
     del.textContent = '✕';
-    del.title = 'Supprimer ce champ';
-    del.setAttribute('aria-label', `Supprimer le champ ${def.label}`);
+    del.title = 'Retirer cette case';
+    del.setAttribute('aria-label', `Retirer la case ${def.label}`);
     del.addEventListener('click', async () => {
       settings.customFields.splice(index, 1);
       await persist();
       renderCustomFields();
-      announce(`${def.label} supprimé`);
+      announce(`${def.label} retiré`);
     });
 
-    head.append(toggle, lblFor, title, del);
+    tools.append(cog, del);
+    head.append(title, tools);
 
-    /* --- Corps : libellé, mots-clés, valeur, mode --- */
-    const body = document.createElement('div');
-    body.className = 'cfbody';
-
-    const mk = (labelText, value, key, placeholder) => {
-      const wrap = document.createElement('label');
-      wrap.className = 'field';
-      const sp = document.createElement('span');
-      sp.textContent = labelText;
-      const inp = document.createElement('input');
-      inp.type = 'text';
-      inp.value = value || '';
-      inp.placeholder = placeholder || '';
-      inp.autocomplete = 'off';
-      inp.spellcheck = false;
-      inp.addEventListener('change', async () => {
-        settings.customFields[index][key] = inp.value;
-        if (key === 'label') title.textContent = inp.value || '(sans libellé)';
-        await persist();
-      });
-      wrap.append(sp, inp);
-      return wrap;
-    };
-
-    body.appendChild(mk('Libellé', def.label, 'label', 'Ex. Numéro de passeport'));
-    body.appendChild(mk('Mots-clés de détection (séparés par des virgules)', def.keywords, 'keywords', 'passeport, passport number'));
-
-    const row = document.createElement('div');
-    row.className = 'cfrow';
-    row.appendChild(mk('Valeur', def.value, 'value', '{{digits:8}}'));
-
-    const modeWrap = document.createElement('label');
-    modeWrap.className = 'field';
-    const modeSp = document.createElement('span');
-    modeSp.textContent = 'Mode';
-    const modeSel = document.createElement('select');
-    [
-      ['template', 'Gabarit'],
-      ['fixed', 'Fixe'],
-      ['random', 'Aléatoire']
-    ].forEach(([v, t]) => {
-      const o = document.createElement('option');
-      o.value = v; o.textContent = t;
-      if ((def.mode || 'template') === v) o.selected = true;
-      modeSel.appendChild(o);
+    /* --- Saisie principale : c'est ICI que l'utilisateur tape sa valeur --- */
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.value = def.value || '';
+    input.placeholder = def.placeholder || 'Laisser vide = valeur aléatoire';
+    input.setAttribute('aria-label', def.label || 'Champ personnalisé');
+    input.addEventListener('change', async () => {
+      const v = input.value.trim();
+      settings.customFields[index].value = v;
+      // Une saisie manuelle est une valeur littérale ; vide = génération auto.
+      settings.customFields[index].mode = v === '' ? 'random' : (/\{\{.+\}\}/.test(v) ? 'template' : 'fixed');
+      await persist();
+      announce(`${def.label} enregistré`);
     });
-    modeSel.addEventListener('change', async () => {
-      settings.customFields[index].mode = modeSel.value;
+
+    /* --- Zone repliable : mots-clés de détection --- */
+    const adv = document.createElement('span');
+    adv.className = 'cfadv';
+    adv.hidden = true;
+
+    const kwLabel = document.createElement('span');
+    kwLabel.className = 'cfhint';
+    kwLabel.textContent = 'Mots-clés repérés sur les formulaires (séparés par des virgules) :';
+
+    const kw = document.createElement('input');
+    kw.type = 'text';
+    kw.autocomplete = 'off';
+    kw.spellcheck = false;
+    kw.value = def.keywords || '';
+    kw.placeholder = 'passeport, passport number';
+    kw.setAttribute('aria-label', `Mots-clés de détection pour ${def.label}`);
+    kw.addEventListener('change', async () => {
+      settings.customFields[index].keywords = kw.value;
       await persist();
     });
-    modeWrap.append(modeSp, modeSel);
-    row.appendChild(modeWrap);
-    body.appendChild(row);
 
-    if (def.note) {
-      const note = document.createElement('p');
-      note.className = 'cfnote';
-      note.textContent = 'ℹ ' + def.note;
-      body.appendChild(note);
-    }
+    const nameLabel = document.createElement('span');
+    nameLabel.className = 'cfhint';
+    nameLabel.textContent = 'Libellé affiché :';
 
-    li.append(head, body);
-    return li;
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.value = def.label || '';
+    nameInput.autocomplete = 'off';
+    nameInput.setAttribute('aria-label', 'Libellé du champ personnalisé');
+    nameInput.addEventListener('change', async () => {
+      settings.customFields[index].label = nameInput.value;
+      title.textContent = nameInput.value || 'Champ personnalisé';
+      input.setAttribute('aria-label', nameInput.value);
+      await persist();
+    });
+
+    adv.append(nameLabel, nameInput, kwLabel, kw);
+
+    cog.addEventListener('click', () => {
+      const open = adv.hidden;
+      adv.hidden = !open;
+      cog.setAttribute('aria-expanded', String(open));
+      if (open) nameInput.focus();
+    });
+
+    wrap.append(head, input, adv);
+    return wrap;
   }
 
   function renderCustomFields() {
-    const list = $('custom-list');
-    list.textContent = '';
-    settings.customFields.forEach((def, i) => list.appendChild(customFieldItem(def, i)));
+    const grid = document.getElementById('custom-grid');
+    grid.textContent = '';
+    settings.customFields.forEach((def, i) => grid.appendChild(customFieldItem(def, i)));
     renderTemplateOptions();
   }
 
@@ -572,29 +576,45 @@
       if (!id) return;
       const tpl = TEMPLATES.find((t) => t.id === id);
       if (!tpl || settings.customFields.some((f) => f.id === id)) return;
-      settings.customFields.push(Object.assign({ enabled: true }, tpl));
+      // La case est ajoutée VIDE : l'utilisateur saisit sa propre valeur,
+      // et s'il la laisse vide une valeur cohérente est générée.
+      settings.customFields.push({
+        id: tpl.id,
+        label: tpl.label,
+        keywords: tpl.keywords,
+        value: '',
+        mode: 'random',
+        placeholder: tpl.placeholder || 'Laisser vide = valeur aléatoire',
+        enabled: true
+      });
       await persist();
       renderCustomFields();
-      announce(`${tpl.label} ajouté aux champs personnalisés`);
+      // Le focus va directement dans la case créée : on voit où saisir.
+      const inputs = document.querySelectorAll('#custom-grid .cfield > input[type="text"]');
+      if (inputs.length) inputs[inputs.length - 1].focus();
+      announce(`Case « ${tpl.label} » ajoutée, saisissez sa valeur`);
     });
 
     $('btn-add-blank').addEventListener('click', async () => {
       settings.customFields.push({
         id: 'custom_' + Date.now().toString(36),
-        label: 'Nouveau champ',
+        label: 'Nouvelle case',
         keywords: '',
         value: '',
-        mode: 'template',
+        mode: 'random',
         enabled: true
       });
       await persist();
       renderCustomFields();
-      // Le focus part sur le libellé du champ fraîchement créé.
-      const inputs = $('custom-list').querySelectorAll('.cfitem:last-child input[type="text"]');
-      if (inputs.length) inputs[0].focus();
-      announce('Champ personnalisé vide ajouté');
+      // Pour une case vierge, on ouvre directement les réglages (libellé + mots-clés).
+      const last = document.querySelector('#custom-grid .cfield:last-child');
+      if (last) {
+        last.querySelector('.minibtn').click();
+      }
+      announce('Nouvelle case ajoutée : renseignez son libellé et ses mots-clés');
     });
   }
+
 
   /** Aperçu simplifié d'une identité (les valeurs réelles sont produites côté page). */
   function buildPreviewIdentity() {
