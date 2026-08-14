@@ -1,0 +1,13 @@
+{
+  "extName": {
+    "message": "AutoForm — Smart form autofill",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "Detects required fields, fills them with consistent fake data and walks through multi-step forms.",
+    "description": "Extension description"
+  },
+  "actionRun": { "message": "Fill the form" },
+  "actionStop": { "message": "Stop" },
+  "actionPreview": { "message": "Analyse page" }
+}

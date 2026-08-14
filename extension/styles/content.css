@@ -1,0 +1,24 @@
+/*
+ * content.css — Styles injectés dans la page hôte.
+ * Volontairement minimal : l'essentiel de l'UI vit dans un Shadow DOM
+ * (utils/overlay.js) pour ne pas entrer en conflit avec les styles du site.
+ */
+
+/* Marqueur de champ traité par AutoForm (aide au débogage visuel). */
+[data-autoform-filled="true"] {
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.35);
+}
+
+/* Champ refusé pour raison de sécurité (mot de passe, carte bancaire, CAPTCHA). */
+[data-autoform-skipped="true"] {
+  box-shadow: inset 0 0 0 1px rgba(220, 38, 38, 0.35);
+}
+
+/* Respect des préférences d'accessibilité : aucune animation imposée. */
+@media (prefers-reduced-motion: reduce) {
+  [data-autoform-filled="true"],
+  [data-autoform-skipped="true"] {
+    transition: none !important;
+    animation: none !important;
+  }
+}

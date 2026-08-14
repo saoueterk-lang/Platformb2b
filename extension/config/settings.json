@@ -1,0 +1,81 @@
+{
+  "_comment": "Paramètres par défaut de l'extension AutoForm. Copiés dans chrome.storage.local à la première installation.",
+
+  "enabled": true,
+  "mode": "manual",
+
+  "autoRunOnLoad": false,
+  "requiredOnly": true,
+  "clickButtons": true,
+  "multiStep": true,
+  "maxSteps": 10,
+  "fillIframes": true,
+  "handleModals": true,
+  "notifyBeforeAction": true,
+  "highlightFields": true,
+
+  "delays": {
+    "betweenFields": 120,
+    "beforeClick": 800,
+    "afterClick": 1500,
+    "mutationSettle": 700,
+    "maxWaitForStep": 12000
+  },
+
+  "locale": "fr-FR",
+  "country": "FR",
+
+  "excludedDomains": [
+    "bank",
+    "paypal.com",
+    "stripe.com",
+    "accounts.google.com",
+    "login.microsoftonline.com"
+  ],
+
+  "siteOverrides": {},
+
+  "customData": {
+    "firstName": "",
+    "lastName": "",
+    "email": "",
+    "phone": "",
+    "address": "",
+    "city": "",
+    "postalCode": "",
+    "country": "",
+    "birthDate": "",
+    "company": "",
+    "jobTitle": "",
+    "website": "",
+    "username": ""
+  },
+
+  "security": {
+    "skipPasswordFields": true,
+    "skipPaymentFields": true,
+    "skipCaptcha": true,
+    "skipHiddenFields": true,
+    "skipReadonlyDisabled": true,
+    "skipFileInputs": true,
+    "blockedNamePatterns": [
+      "card",
+      "carte",
+      "cb",
+      "cvv",
+      "cvc",
+      "iban",
+      "bic",
+      "rib",
+      "ssn",
+      "securite-sociale",
+      "passport",
+      "passeport",
+      "otp",
+      "2fa",
+      "mfa",
+      "code-secret",
+      "pin"
+    ]
+  }
+}

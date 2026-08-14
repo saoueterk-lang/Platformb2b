@@ -1,0 +1,13 @@
+{
+  "extName": {
+    "message": "AutoForm — Remplissage intelligent de formulaires",
+    "description": "Nom de l'extension"
+  },
+  "extDescription": {
+    "message": "Détecte les champs obligatoires, les remplit avec des données factices cohérentes et navigue dans les formulaires multi-étapes.",
+    "description": "Description de l'extension"
+  },
+  "actionRun": { "message": "Remplir le formulaire" },
+  "actionStop": { "message": "Arrêter" },
+  "actionPreview": { "message": "Analyser la page" }
+}

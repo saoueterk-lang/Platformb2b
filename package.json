@@ -1,0 +1,16 @@
+{
+  "name": "autoform-extension",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Extension de navigateur (MV3) de remplissage intelligent de formulaires web",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/run-tests.mjs",
+    "build": "node scripts/build.mjs",
+    "lint": "node --experimental-vm-modules --no-warnings scripts/lint.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.0"
+  },
+  "license": "MIT"
+}

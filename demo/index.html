@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoForm — Banc d'essai</title>
+<style>
+  :root { --bd:#e2e8f0; --ac:#2563eb; --mu:#64748b; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.6 system-ui, sans-serif; margin: 0; background: #f1f5f9; color: #0f172a; }
+  header { background: #0f172a; color: #fff; padding: 20px 24px; }
+  header h1 { margin: 0 0 4px; font-size: 20px; }
+  header p { margin: 0; color: #94a3b8; font-size: 13px; }
+  main { max-width: 880px; margin: 0 auto; padding: 24px 16px 64px; }
+  nav.cases { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  nav.cases a { background: #fff; border: 1px solid var(--bd); border-radius: 999px; padding: 6px 12px; font-size: 13px; text-decoration: none; color: #0f172a; }
+  nav.cases a:hover { border-color: var(--ac); color: var(--ac); }
+  section.case { background: #fff; border: 1px solid var(--bd); border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; }
+  section.case > h2 { margin: 0 0 4px; font-size: 16px; }
+  section.case > .desc { margin: 0 0 14px; font-size: 13px; color: var(--mu); }
+  .form-group { margin-bottom: 12px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .required > label::after { content: " *"; color: #dc2626; }
+  input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--bd); border-radius: 7px; font: inherit; font-size: 14px; }
+  input[type=checkbox], input[type=radio] { width: auto; margin-right: 6px; }
+  .inline { display: flex; align-items: center; font-weight: 400; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  button { font: inherit; padding: 9px 16px; border-radius: 8px; border: 1px solid var(--bd); background: #f8fafc; cursor: pointer; }
+  button.primary { background: var(--ac); border-color: var(--ac); color: #fff; font-weight: 600; }
+  .actions { display: flex; gap: 8px; margin-top: 14px; }
+  .ok { background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; padding: 12px; border-radius: 8px; margin-top: 12px; }
+  .steps { display: flex; gap: 6px; font-size: 12px; color: var(--mu); margin-bottom: 12px; }
+  .steps span.on { color: var(--ac); font-weight: 700; }
+  .warnbox { background: #fef3c7; border: 1px solid #fcd34d; padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; }
+  dialog { border: 1px solid var(--bd); border-radius: 12px; padding: 20px; width: min(460px, 92vw); }
+  dialog::backdrop { background: rgba(15,23,42,.5); }
+  .fake-captcha { border: 1px solid var(--bd); background: #f8fafc; padding: 10px; border-radius: 8px; font-size: 13px; color: var(--mu); }
+  iframe { width: 100%; height: 340px; border: 1px solid var(--bd); border-radius: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AutoForm — Banc d'essai</h1>
+  <p>Formulaires de test couvrant tous les scénarios de la spécification. Ouvrez le popup de l'extension puis « Analyser la page » ou « Remplir le formulaire ».</p>
+</header>
+
+<main>
+  <nav class="cases" aria-label="Raccourcis vers les cas de test">
+    <a href="#c1">1 · Contact simple</a>
+    <a href="#c2">2 · Inscription</a>
+    <a href="#c3">3 · Multi-étapes</a>
+    <a href="#c4">4 · Validation AJAX</a>
+    <a href="#c5">5 · Champs dynamiques</a>
+    <a href="#c6">6 · reCAPTCHA</a>
+    <a href="#c7">7 · Sécurité (paiement)</a>
+    <a href="#c8">8 · Modale</a>
+    <a href="#c9">9 · SPA</a>
+    <a href="#c10">10 · Iframe</a>
+  </nav>
+
+  <!-- 1 ------------------------------------------------------------ -->
+  <section class="case" id="c1">
+    <h2>1 · Formulaire de contact simple</h2>
+    <p class="desc">required, aria-required, classe CSS <code>required</code> et astérisque dans le label.</p>
+    <form data-case="contact">
+      <div class="grid2">
+        <div class="form-group"><label for="c1-fn">Prénom</label><input id="c1-fn" name="prenom" required></div>
+        <div class="form-group"><label for="c1-ln">Nom</label><input id="c1-ln" name="nom" aria-required="true"></div>
+      </div>
+      <div class="form-group required"><label for="c1-em">E-mail</label><input id="c1-em" name="email" type="email" required></div>
+      <div class="form-group"><label for="c1-tel">Téléphone *</label><input id="c1-tel" name="telephone" type="tel"></div>
+      <div class="form-group"><label for="c1-obj">Objet</label>
+        <select id="c1-obj" name="objet" required><option value="">-- Choisir --</option><option>Devis</option><option>Support</option><option>Autre</option></select>
+      </div>
+      <div class="form-group required"><label for="c1-msg">Message</label><textarea id="c1-msg" name="message" rows="3" required></textarea></div>
+      <div class="form-group"><label class="inline"><input type="checkbox" name="cgu" required> J'accepte les conditions générales</label></div>
+      <div class="form-group"><label class="inline"><input type="checkbox" name="newsletter"> Recevoir la newsletter (facultatif)</label></div>
+      <div class="actions"><button type="button">Annuler</button><button type="submit" class="primary">Envoyer</button></div>
+    </form>
+  </section>
+
+  <!-- 2 ------------------------------------------------------------ -->
+  <section class="case" id="c2">
+    <h2>2 · Inscription (contraintes HTML5)</h2>
+    <p class="desc">pattern, minlength, maxlength, type=date, mot de passe de création (ignoré par défaut).</p>
+    <form data-case="signup">
+      <div class="grid2">
+        <div class="form-group"><label for="c2-user">Identifiant</label><input id="c2-user" name="username" required minlength="4" maxlength="16" autocomplete="username"></div>
+        <div class="form-group"><label for="c2-em">E-mail</label><input id="c2-em" name="email" type="email" required autocomplete="email"></div>
+        <div class="form-group"><label for="c2-cp">Code postal</label><input id="c2-cp" name="cp" required pattern="\d{5}" autocomplete="postal-code"></div>
+        <div class="form-group"><label for="c2-dob">Date de naissance</label><input id="c2-dob" name="dob" type="date" required autocomplete="bday"></div>
+        <div class="form-group"><label for="c2-pwd">Mot de passe</label><input id="c2-pwd" name="password" type="password" required autocomplete="new-password"></div>
+        <div class="form-group"><label for="c2-age">Âge</label><input id="c2-age" name="age" type="number" min="18" max="99" required></div>
+      </div>
+      <fieldset class="form-group"><legend>Civilité *</legend>
+        <label class="inline"><input type="radio" name="civ" value="m" required> Monsieur</label>
+        <label class="inline"><input type="radio" name="civ" value="f"> Madame</label>
+      </fieldset>
+      <div class="actions"><button type="submit" class="primary">S'inscrire</button></div>
+    </form>
+  </section>
+
+  <!-- 3 ------------------------------------------------------------ -->
+  <section class="case" id="c3">
+    <h2>3 · Formulaire multi-étapes (wizard)</h2>
+    <p class="desc">3 étapes ; chaque « Suivant » masque l'étape courante et révèle la suivante sans rechargement.</p>
+    <div class="steps" id="w-steps"><span class="on">1. Identité</span> › <span>2. Adresse</span> › <span>3. Confirmation</span></div>
+    <form data-case="wizard" id="wizard">
+      <div class="w-step" data-step="1">
+        <div class="grid2">
+          <div class="form-group"><label for="w-fn">Prénom</label><input id="w-fn" name="prenom" required></div>
+          <div class="form-group"><label for="w-ln">Nom</label><input id="w-ln" name="nom" required></div>
+        </div>
+        <div class="form-group"><label for="w-em">E-mail</label><input id="w-em" name="email" type="email" required></div>
+        <div class="actions"><button type="button" class="primary" data-next>Suivant</button></div>
+      </div>
+      <div class="w-step" data-step="2" hidden>
+        <div class="form-group"><label for="w-ad">Adresse</label><input id="w-ad" name="adresse" required autocomplete="street-address"></div>
+        <div class="grid2">
+          <div class="form-group"><label for="w-cp">Code postal</label><input id="w-cp" name="cp" required pattern="\d{5}"></div>
+          <div class="form-group"><label for="w-vi">Ville</label><input id="w-vi" name="ville" required></div>
+        </div>
+        <div class="form-group"><label for="w-pa">Pays</label><select id="w-pa" name="pays" required><option value="">--</option><option>France</option><option>Belgique</option><option>Suisse</option></select></div>
+        <div class="actions"><button type="button" data-prev>Précédent</button><button type="button" class="primary" data-next>Continuer</button></div>
+      </div>
+      <div class="w-step" data-step="3" hidden>
+        <div class="form-group"><label for="w-co">Société</label><input id="w-co" name="societe" required autocomplete="organization"></div>
+        <div class="form-group"><label class="inline"><input type="checkbox" name="accord" required> Je confirme l'exactitude des informations</label></div>
+        <div class="actions"><button type="button" data-prev>Précédent</button><button type="submit" class="primary">Confirmer</button></div>
+      </div>
+    </form>
+    <div class="ok" id="wizard-ok" hidden>Merci ! Votre inscription a bien été enregistrée.</div>
+  </section>
+
+  <!-- 4 ------------------------------------------------------------ -->
+  <section class="case" id="c4">
+    <h2>4 · Validation AJAX différée</h2>
+    <p class="desc">La soumission déclenche un traitement asynchrone de 1,2 s avant le message de confirmation.</p>
+    <form data-case="ajax">
+      <div class="form-group"><label for="c4-em">E-mail professionnel</label><input id="c4-em" name="email" type="email" required></div>
+      <div class="form-group"><label for="c4-co">Entreprise</label><input id="c4-co" name="societe" required></div>
+      <div class="actions"><button type="submit" class="primary">Valider</button></div>
+      <div class="ok" hidden>Confirmation : votre demande a bien été reçue.</div>
+    </form>
+  </section>
+
+  <!-- 5 ------------------------------------------------------------ -->
+  <section class="case" id="c5">
+    <h2>5 · Champs conditionnels</h2>
+    <p class="desc">Choisir « Professionnel » fait apparaître deux champs obligatoires supplémentaires.</p>
+    <form data-case="dynamic">
+      <div class="form-group"><label for="c5-type">Type de compte</label>
+        <select id="c5-type" name="type" required><option value="">--</option><option value="particulier">Particulier</option><option value="pro">Professionnel</option></select>
+      </div>
+      <div id="c5-extra" hidden>
+        <div class="form-group"><label for="c5-siret">SIRET</label><input id="c5-siret" name="siret" required></div>
+        <div class="form-group"><label for="c5-tva">Numéro de TVA</label><input id="c5-tva" name="tva" required></div>
+      </div>
+      <div class="form-group"><label for="c5-nom">Nom</label><input id="c5-nom" name="nom" required></div>
+      <div class="actions"><button type="submit" class="primary">Valider</button></div>
+    </form>
+  </section>
+
+  <!-- 6 ------------------------------------------------------------ -->
+  <section class="case" id="c6">
+    <h2>6 · Formulaire avec reCAPTCHA</h2>
+    <p class="desc">AutoForm doit remplir les champs, <strong>ignorer le CAPTCHA</strong> et s'arrêter sans cliquer.</p>
+    <form data-case="captcha">
+      <div class="form-group"><label for="c6-em">E-mail</label><input id="c6-em" name="email" type="email" required></div>
+      <div class="form-group g-recaptcha" data-sitekey="demo">
+        <label for="c6-cap">Recopiez le code de sécurité</label>
+        <input id="c6-cap" name="captcha_response" required>
+        <p class="fake-captcha">■ Simulation de widget reCAPTCHA (non résolu par l'extension)</p>
+      </div>
+      <div class="actions"><button type="submit" class="primary">Envoyer</button></div>
+    </form>
+  </section>
+
+  <!-- 7 ------------------------------------------------------------ -->
+  <section class="case" id="c7">
+    <h2>7 · Sécurité — données sensibles</h2>
+    <p class="desc">Aucun de ces champs ne doit être rempli : carte bancaire, CVV, IBAN, mot de passe actuel, code OTP, pot-de-miel.</p>
+    <div class="warnbox">Attendu : 6 champs bloqués, seul « Nom du titulaire » (non sensible) reste remplissable.</div>
+    <form data-case="security">
+      <div class="form-group"><label for="c7-holder">Nom du titulaire</label><input id="c7-holder" name="titulaire" required></div>
+      <div class="form-group"><label for="c7-card">Numéro de carte bancaire</label><input id="c7-card" name="card_number" required autocomplete="cc-number"></div>
+      <div class="grid2">
+        <div class="form-group"><label for="c7-exp">Expiration</label><input id="c7-exp" name="cc_expiry" required></div>
+        <div class="form-group"><label for="c7-cvv">CVV</label><input id="c7-cvv" name="cvv" required></div>
+      </div>
+      <div class="form-group"><label for="c7-iban">IBAN</label><input id="c7-iban" name="iban" required></div>
+      <div class="form-group"><label for="c7-pwd">Mot de passe actuel</label><input id="c7-pwd" name="current_password" type="password" autocomplete="current-password" required></div>
+      <div class="form-group"><label for="c7-otp">Code OTP reçu par SMS</label><input id="c7-otp" name="otp" required></div>
+      <input type="text" name="honeypot_website" style="position:absolute;left:-9999px" tabindex="-1" aria-hidden="true">
+      <div class="actions"><button type="submit" class="primary">Payer 49 €</button></div>
+    </form>
+  </section>
+
+  <!-- 8 ------------------------------------------------------------ -->
+  <section class="case" id="c8">
+    <h2>8 · Modale</h2>
+    <p class="desc">Une fois ouverte, la détection doit se restreindre au contenu de la modale.</p>
+    <button type="button" id="open-modal">Ouvrir la modale d'inscription</button>
+    <dialog id="modal" aria-labelledby="modal-title">
+      <h3 id="modal-title" style="margin-top:0">Inscription rapide</h3>
+      <form data-case="modal" method="dialog">
+        <div class="form-group"><label for="m-em">E-mail</label><input id="m-em" name="email" type="email" required></div>
+        <div class="form-group"><label for="m-nom">Nom complet</label><input id="m-nom" name="nom_complet" required autocomplete="name"></div>
+        <div class="actions"><button type="button" id="close-modal">Fermer</button><button type="submit" class="primary">Confirmer</button></div>
+      </form>
+    </dialog>
+  </section>
+
+  <!-- 9 ------------------------------------------------------------ -->
+  <section class="case" id="c9">
+    <h2>9 · Rendu dynamique type SPA</h2>
+    <p class="desc">Le formulaire est injecté en JavaScript 800 ms après le clic, avec changement de l'URL (history.pushState).</p>
+    <button type="button" id="spa-mount" class="primary">Charger la vue « /inscription »</button>
+    <div id="spa-root"></div>
+  </section>
+
+  <!-- 10 ----------------------------------------------------------- -->
+  <section class="case" id="c10">
+    <h2>10 · Formulaire dans une iframe</h2>
+    <p class="desc">Le content script est injecté dans toutes les frames (<code>all_frames: true</code>).</p>
+    <iframe src="iframe-form.html" title="Formulaire de test en iframe"></iframe>
+  </section>
+</main>
+
+<script src="demo.js"></script>
+</body>
+</html>

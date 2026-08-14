@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AutoForm — Remplissage intelligent de formulaires</title>
+  <link rel="stylesheet" href="styles/popup.css">
+</head>
+<body>
+  <!-- Région d'annonces pour les lecteurs d'écran -->
+  <p id="live" class="sr-only" role="status" aria-live="polite"></p>
+
+  <header class="header">
+    <h1 class="logo">AutoForm</h1>
+    <p class="domain" id="domain" title="Domaine courant">—</p>
+  </header>
+
+  <!-- Onglets accessibles (ARIA tablist) -->
+  <div class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" id="tab-action" aria-controls="panel-action" aria-selected="true" class="tab">Action</button>
+    <button role="tab" id="tab-options" aria-controls="panel-options" aria-selected="false" tabindex="-1" class="tab">Options</button>
+    <button role="tab" id="tab-data" aria-controls="panel-data" aria-selected="false" tabindex="-1" class="tab">Données</button>
+    <button role="tab" id="tab-sites" aria-controls="panel-sites" aria-selected="false" tabindex="-1" class="tab">Sites</button>
+  </div>
+
+  <!-- ================= Onglet ACTION ================= -->
+  <section id="panel-action" role="tabpanel" aria-labelledby="tab-action" class="panel">
+    <div class="switch-row">
+      <label class="switch">
+        <input type="checkbox" id="enabled">
+        <span>Extension activée</span>
+      </label>
+      <label class="switch">
+        <input type="checkbox" id="siteEnabled">
+        <span>Activée sur ce site</span>
+      </label>
+    </div>
+
+    <fieldset class="fieldset">
+      <legend>Mode d'exécution</legend>
+      <label class="radio">
+        <input type="radio" name="mode" value="manual" id="mode-manual">
+        <span><strong>Manuel</strong> — confirmation avant chaque action</span>
+      </label>
+      <label class="radio">
+        <input type="radio" name="mode" value="auto" id="mode-auto">
+        <span><strong>Automatique</strong> — enchaîne les étapes seul</span>
+      </label>
+    </fieldset>
+
+    <div class="actions">
+      <button type="button" id="btn-preview" class="btn">Analyser la page</button>
+      <button type="button" id="btn-run" class="btn primary">Remplir le formulaire</button>
+      <button type="button" id="btn-stop" class="btn danger">Arrêter</button>
+    </div>
+
+    <div id="results" class="results" aria-live="polite"></div>
+  </section>
+
+  <!-- ================= Onglet OPTIONS ================= -->
+  <section id="panel-options" role="tabpanel" aria-labelledby="tab-options" class="panel" hidden>
+    <label class="check"><input type="checkbox" id="requiredOnly"> Remplir uniquement les champs obligatoires</label>
+    <label class="check"><input type="checkbox" id="clickButtons"> Cliquer automatiquement sur le bouton d'action</label>
+    <label class="check"><input type="checkbox" id="multiStep"> Gérer les formulaires multi-étapes</label>
+    <label class="check"><input type="checkbox" id="fillIframes"> Remplir aussi les iframes</label>
+    <label class="check"><input type="checkbox" id="notifyBeforeAction"> Notifier avant chaque action automatique</label>
+    <label class="check"><input type="checkbox" id="highlightFields"> Mettre les champs en surbrillance</label>
+    <label class="check"><input type="checkbox" id="autoRunOnLoad"> Démarrer automatiquement au chargement (mode auto)</label>
+
+    <h2 class="h2">Sécurité</h2>
+    <label class="check"><input type="checkbox" id="skipPasswordFields"> Ne jamais remplir les mots de passe</label>
+    <label class="check"><input type="checkbox" id="skipPaymentFields"> Ne jamais remplir les données bancaires</label>
+    <p class="hint">Les CAPTCHA ne sont jamais résolus et les champs pot-de-miel sont toujours ignorés.</p>
+
+    <h2 class="h2">Délais (millisecondes)</h2>
+    <div class="grid">
+      <label class="field"><span>Entre les champs</span><input type="number" id="d-betweenFields" min="0" max="5000" step="10"></label>
+      <label class="field"><span>Avant le clic</span><input type="number" id="d-beforeClick" min="0" max="10000" step="100"></label>
+      <label class="field"><span>Après le clic</span><input type="number" id="d-afterClick" min="0" max="15000" step="100"></label>
+      <label class="field"><span>Stabilisation DOM</span><input type="number" id="d-mutationSettle" min="100" max="10000" step="100"></label>
+      <label class="field"><span>Attente max. étape</span><input type="number" id="d-maxWaitForStep" min="1000" max="60000" step="500"></label>
+      <label class="field"><span>Étapes maximum</span><input type="number" id="maxSteps" min="1" max="50" step="1"></label>
+    </div>
+  </section>
+
+  <!-- ================= Onglet DONNÉES ================= -->
+  <section id="panel-data" role="tabpanel" aria-labelledby="tab-data" class="panel" hidden>
+    <label class="field">
+      <span>Pays / localisation</span>
+      <select id="country">
+        <option value="FR">France (fr-FR)</option>
+        <option value="US">États-Unis (en-US)</option>
+        <option value="GB">Royaume-Uni (en-GB)</option>
+        <option value="DE">Allemagne (de-DE)</option>
+      </select>
+    </label>
+
+    <p class="hint">Laissez un champ vide pour utiliser une valeur aléatoire cohérente.</p>
+
+    <div class="grid">
+      <label class="field"><span>Prénom</span><input type="text" id="c-firstName" autocomplete="off"></label>
+      <label class="field"><span>Nom</span><input type="text" id="c-lastName" autocomplete="off"></label>
+      <label class="field"><span>E-mail</span><input type="text" id="c-email" autocomplete="off"></label>
+      <label class="field"><span>Téléphone</span><input type="text" id="c-phone" autocomplete="off"></label>
+      <label class="field"><span>Adresse</span><input type="text" id="c-address" autocomplete="off"></label>
+      <label class="field"><span>Ville</span><input type="text" id="c-city" autocomplete="off"></label>
+      <label class="field"><span>Code postal</span><input type="text" id="c-postalCode" autocomplete="off"></label>
+      <label class="field"><span>Date de naissance</span><input type="text" id="c-birthDate" placeholder="JJ/MM/AAAA" autocomplete="off"></label>
+      <label class="field"><span>Société</span><input type="text" id="c-company" autocomplete="off"></label>
+      <label class="field"><span>Fonction</span><input type="text" id="c-jobTitle" autocomplete="off"></label>
+    </div>
+
+    <button type="button" id="btn-sample" class="btn">Aperçu d'une identité générée</button>
+    <pre id="sample" class="sample" aria-live="polite"></pre>
+  </section>
+
+  <!-- ================= Onglet SITES ================= -->
+  <section id="panel-sites" role="tabpanel" aria-labelledby="tab-sites" class="panel" hidden>
+    <h2 class="h2">Domaines exclus</h2>
+    <p class="hint">Un domaine par ligne. AutoForm n'agira jamais sur ces sites.</p>
+    <label class="sr-only" for="excluded">Liste des domaines exclus</label>
+    <textarea id="excluded" rows="7" spellcheck="false"></textarea>
+
+    <div class="actions">
+      <button type="button" id="btn-exclude-current" class="btn">Exclure le site courant</button>
+      <button type="button" id="btn-save-sites" class="btn primary">Enregistrer</button>
+    </div>
+
+    <h2 class="h2">Historique des sessions</h2>
+    <ul id="history" class="history"></ul>
+    <button type="button" id="btn-clear-history" class="btn">Effacer l'historique</button>
+  </section>
+
+  <footer class="footer">
+    <button type="button" id="btn-reset" class="link">Réinitialiser les réglages</button>
+    <span class="version">v1.0.0</span>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>
