@@ -6,7 +6,7 @@
   'use strict';
 
   /* --- 1, 2 : soumission simple avec message de confirmation --- */
-  document.querySelectorAll('form[data-case="contact"], form[data-case="signup"], form[data-case="captcha"], form[data-case="security"], form[data-case="dynamic"]').forEach((form) => {
+  document.querySelectorAll('form[data-case="contact"], form[data-case="signup"], form[data-case="captcha"], form[data-case="security"], form[data-case="dynamic"], form[data-case="admin"]').forEach((form) => {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const ok = document.createElement('div');

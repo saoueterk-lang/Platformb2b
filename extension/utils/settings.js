@@ -61,20 +61,134 @@
       website: '',
       username: ''
     },
+    /**
+     * Champs personnalisés ajoutés par l'utilisateur.
+     * Chaque entrée : {
+     *   id       : identifiant unique,
+     *   label    : libellé affiché,
+     *   keywords : mots-clés de détection (chaîne séparée par des virgules,
+     *              ou /expression réguliere/),
+     *   value    : valeur ou gabarit ({{digits:6}}, {{motherFirstName}}…),
+     *   mode     : 'template' | 'fixed' | 'random',
+     *   enabled  : booléen
+     * }
+     */
+    customFields: [],
+
     security: {
       skipPasswordFields: true,
       skipPaymentFields: true,
+      // Passeport, CNI, permis : bloqués par défaut, activables ici.
+      allowIdentityDocuments: false,
       skipCaptcha: true,
       skipHiddenFields: true,
       skipReadonlyDisabled: true,
       skipFileInputs: true,
       blockedNamePatterns: [
-        'card', 'carte', 'cb', 'cvv', 'cvc', 'iban', 'bic', 'rib',
-        'ssn', 'securite-sociale', 'passport', 'passeport',
-        'otp', '2fa', 'mfa', 'code-secret', 'pin'
+        'cvv', 'cvc', 'iban', 'bic', 'rib',
+        'otp', '2fa', 'mfa', 'code-secret'
       ]
     }
   };
+
+  /**
+   * Catalogue de champs personnalisés prêts à l'emploi, proposés dans le popup.
+   * L'utilisateur peut les ajouter en un clic puis les modifier.
+   */
+  const CUSTOM_FIELD_TEMPLATES = [
+    {
+      id: 'passportNumber',
+      label: 'Numéro de passeport',
+      keywords: 'passeport, passport, n° passeport, passport number',
+      value: '{{passportNumber}}',
+      mode: 'template',
+      note: 'Lève le blocage « document d’identité » pour ce champ.'
+    },
+    {
+      id: 'idCardNumber',
+      label: 'Numéro de carte d’identité (CNI)',
+      keywords: "carte d'identite, cni, id card, national id, numero identite",
+      value: '{{idCardNumber}}',
+      mode: 'template'
+    },
+    {
+      id: 'drivingLicense',
+      label: 'Numéro de permis de conduire',
+      keywords: 'permis de conduire, driving licence, driver license',
+      value: '{{drivingLicense}}',
+      mode: 'template'
+    },
+    {
+      id: 'motherFirstName',
+      label: 'Prénom de la mère',
+      keywords: 'prenom de la mere, prenom mere, mother first name, prenom maman',
+      value: '{{motherFirstName}}',
+      mode: 'template'
+    },
+    {
+      id: 'motherMaidenName',
+      label: 'Nom de jeune fille de la mère',
+      keywords: 'nom de jeune fille, maiden name, nom de naissance de la mere',
+      value: '{{motherMaidenName}}',
+      mode: 'template'
+    },
+    {
+      id: 'motherLastName',
+      label: 'Nom de la mère',
+      keywords: 'nom de la mere, nom mere, mother last name, mother name',
+      value: '{{motherLastName}}',
+      mode: 'template'
+    },
+    {
+      id: 'fatherFirstName',
+      label: 'Prénom du père',
+      keywords: 'prenom du pere, prenom pere, father first name, prenom papa',
+      value: '{{fatherFirstName}}',
+      mode: 'template'
+    },
+    {
+      id: 'fatherLastName',
+      label: 'Nom du père',
+      keywords: 'nom du pere, nom pere, father last name, father name',
+      value: '{{fatherLastName}}',
+      mode: 'template'
+    },
+    {
+      id: 'birthPlace',
+      label: 'Lieu de naissance',
+      keywords: 'lieu de naissance, place of birth, ville de naissance, geburtsort',
+      value: '{{birthPlace}}',
+      mode: 'template'
+    },
+    {
+      id: 'nationality',
+      label: 'Nationalité',
+      keywords: 'nationalite, nationality, citizenship',
+      value: '{{nationality}}',
+      mode: 'template'
+    },
+    {
+      id: 'maritalStatus',
+      label: 'Situation de famille',
+      keywords: 'situation de famille, etat civil, marital status',
+      value: '{{maritalStatus}}',
+      mode: 'template'
+    },
+    {
+      id: 'emergencyContact',
+      label: 'Personne à prévenir',
+      keywords: "contact d'urgence, emergency contact, personne a prevenir",
+      value: '{{emergencyContact}}',
+      mode: 'template'
+    },
+    {
+      id: 'socialSecurity',
+      label: 'Numéro de dossier / matricule',
+      keywords: 'numero de dossier, matricule, reference dossier, file number',
+      value: 'REF-{{digits:8}}',
+      mode: 'template'
+    }
+  ];
 
   /** Fusion profonde non destructive (les objets sont fusionnés, les tableaux remplacés). */
   function deepMerge(base, override) {
@@ -128,6 +242,7 @@
 
   AutoForm.Settings = {
     DEFAULTS,
+    CUSTOM_FIELD_TEMPLATES,
     STORAGE_KEY,
     api,
     deepMerge,

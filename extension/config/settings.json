@@ -35,6 +35,8 @@
 
   "siteOverrides": {},
 
+  "customFields": [],
+
   "customData": {
     "firstName": "",
     "lastName": "",
@@ -54,28 +56,21 @@
   "security": {
     "skipPasswordFields": true,
     "skipPaymentFields": true,
+    "allowIdentityDocuments": false,
     "skipCaptcha": true,
     "skipHiddenFields": true,
     "skipReadonlyDisabled": true,
     "skipFileInputs": true,
     "blockedNamePatterns": [
-      "card",
-      "carte",
-      "cb",
       "cvv",
       "cvc",
       "iban",
       "bic",
       "rib",
-      "ssn",
-      "securite-sociale",
-      "passport",
-      "passeport",
       "otp",
       "2fa",
       "mfa",
-      "code-secret",
-      "pin"
+      "code-secret"
     ]
   }
 }

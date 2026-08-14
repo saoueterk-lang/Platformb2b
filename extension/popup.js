@@ -70,6 +70,7 @@
     settings.customData = settings.customData || {};
     settings.siteOverrides = settings.siteOverrides || {};
     settings.excludedDomains = settings.excludedDomains || [];
+    settings.customFields = Array.isArray(settings.customFields) ? settings.customFields : [];
     return settings;
   }
 
@@ -149,6 +150,7 @@
 
     $('skipPasswordFields').checked = settings.security.skipPasswordFields !== false;
     $('skipPaymentFields').checked = settings.security.skipPaymentFields !== false;
+    $('allowIdentityDocuments').checked = settings.security.allowIdentityDocuments === true;
 
     DELAY_FIELDS.forEach((k) => { $('d-' + k).value = settings.delays[k]; });
     $('maxSteps').value = settings.maxSteps;
@@ -157,6 +159,7 @@
     DATA_FIELDS.forEach((k) => { $('c-' + k).value = settings.customData[k] || ''; });
     $('excluded').value = (settings.excludedDomains || []).join('\n');
     $('domain').textContent = currentDomain || '—';
+    renderCustomFields();
   }
 
   function bindInputs() {
@@ -186,7 +189,7 @@
       });
     });
 
-    ['skipPasswordFields', 'skipPaymentFields'].forEach((k) => {
+    ['skipPasswordFields', 'skipPaymentFields', 'allowIdentityDocuments'].forEach((k) => {
       $(k).addEventListener('change', async (e) => {
         settings.security[k] = e.target.checked;
         await persist();
@@ -421,6 +424,178 @@
     });
   }
 
+  /* ------------------------------------------------------------------ */
+  /* Champs personnalisés                                                */
+  /* ------------------------------------------------------------------ */
+
+  /** Catalogue de modèles, fourni par utils/settings.js. */
+  const TEMPLATES = (window.AutoForm && window.AutoForm.Settings && window.AutoForm.Settings.CUSTOM_FIELD_TEMPLATES) || [];
+
+  /** Remplit la liste déroulante des modèles disponibles. */
+  function renderTemplateOptions() {
+    const sel = $('tpl-select');
+    const used = new Set(settings.customFields.map((f) => f.id));
+    sel.textContent = '';
+
+    const first = document.createElement('option');
+    first.value = '';
+    first.textContent = '-- Choisir un modèle --';
+    sel.appendChild(first);
+
+    TEMPLATES.forEach((t) => {
+      const o = document.createElement('option');
+      o.value = t.id;
+      o.textContent = t.label + (used.has(t.id) ? ' (déjà ajouté)' : '');
+      o.disabled = used.has(t.id);
+      sel.appendChild(o);
+    });
+  }
+
+  /** Construit la carte d'édition d'un champ personnalisé. */
+  function customFieldItem(def, index) {
+    const li = document.createElement('li');
+    li.className = 'cfitem';
+
+    /* --- En-tête : activation, titre, suppression --- */
+    const head = document.createElement('div');
+    head.className = 'cfhead';
+
+    const toggle = document.createElement('input');
+    toggle.type = 'checkbox';
+    toggle.checked = def.enabled !== false;
+    toggle.id = 'cf-on-' + index;
+    toggle.addEventListener('change', async () => {
+      settings.customFields[index].enabled = toggle.checked;
+      await persist();
+      announce(`${def.label} ${toggle.checked ? 'activé' : 'désactivé'}`);
+    });
+
+    const lblFor = document.createElement('label');
+    lblFor.className = 'sr-only';
+    lblFor.setAttribute('for', toggle.id);
+    lblFor.textContent = `Activer le champ ${def.label}`;
+
+    const title = document.createElement('span');
+    title.className = 'cftitle';
+    title.textContent = def.label || '(sans libellé)';
+
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'iconbtn';
+    del.textContent = '✕';
+    del.title = 'Supprimer ce champ';
+    del.setAttribute('aria-label', `Supprimer le champ ${def.label}`);
+    del.addEventListener('click', async () => {
+      settings.customFields.splice(index, 1);
+      await persist();
+      renderCustomFields();
+      announce(`${def.label} supprimé`);
+    });
+
+    head.append(toggle, lblFor, title, del);
+
+    /* --- Corps : libellé, mots-clés, valeur, mode --- */
+    const body = document.createElement('div');
+    body.className = 'cfbody';
+
+    const mk = (labelText, value, key, placeholder) => {
+      const wrap = document.createElement('label');
+      wrap.className = 'field';
+      const sp = document.createElement('span');
+      sp.textContent = labelText;
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.value = value || '';
+      inp.placeholder = placeholder || '';
+      inp.autocomplete = 'off';
+      inp.spellcheck = false;
+      inp.addEventListener('change', async () => {
+        settings.customFields[index][key] = inp.value;
+        if (key === 'label') title.textContent = inp.value || '(sans libellé)';
+        await persist();
+      });
+      wrap.append(sp, inp);
+      return wrap;
+    };
+
+    body.appendChild(mk('Libellé', def.label, 'label', 'Ex. Numéro de passeport'));
+    body.appendChild(mk('Mots-clés de détection (séparés par des virgules)', def.keywords, 'keywords', 'passeport, passport number'));
+
+    const row = document.createElement('div');
+    row.className = 'cfrow';
+    row.appendChild(mk('Valeur', def.value, 'value', '{{digits:8}}'));
+
+    const modeWrap = document.createElement('label');
+    modeWrap.className = 'field';
+    const modeSp = document.createElement('span');
+    modeSp.textContent = 'Mode';
+    const modeSel = document.createElement('select');
+    [
+      ['template', 'Gabarit'],
+      ['fixed', 'Fixe'],
+      ['random', 'Aléatoire']
+    ].forEach(([v, t]) => {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = t;
+      if ((def.mode || 'template') === v) o.selected = true;
+      modeSel.appendChild(o);
+    });
+    modeSel.addEventListener('change', async () => {
+      settings.customFields[index].mode = modeSel.value;
+      await persist();
+    });
+    modeWrap.append(modeSp, modeSel);
+    row.appendChild(modeWrap);
+    body.appendChild(row);
+
+    if (def.note) {
+      const note = document.createElement('p');
+      note.className = 'cfnote';
+      note.textContent = 'ℹ ' + def.note;
+      body.appendChild(note);
+    }
+
+    li.append(head, body);
+    return li;
+  }
+
+  function renderCustomFields() {
+    const list = $('custom-list');
+    list.textContent = '';
+    settings.customFields.forEach((def, i) => list.appendChild(customFieldItem(def, i)));
+    renderTemplateOptions();
+  }
+
+  function bindCustomFields() {
+    $('btn-add-tpl').addEventListener('click', async () => {
+      const id = $('tpl-select').value;
+      if (!id) return;
+      const tpl = TEMPLATES.find((t) => t.id === id);
+      if (!tpl || settings.customFields.some((f) => f.id === id)) return;
+      settings.customFields.push(Object.assign({ enabled: true }, tpl));
+      await persist();
+      renderCustomFields();
+      announce(`${tpl.label} ajouté aux champs personnalisés`);
+    });
+
+    $('btn-add-blank').addEventListener('click', async () => {
+      settings.customFields.push({
+        id: 'custom_' + Date.now().toString(36),
+        label: 'Nouveau champ',
+        keywords: '',
+        value: '',
+        mode: 'template',
+        enabled: true
+      });
+      await persist();
+      renderCustomFields();
+      // Le focus part sur le libellé du champ fraîchement créé.
+      const inputs = $('custom-list').querySelectorAll('.cfitem:last-child input[type="text"]');
+      if (inputs.length) inputs[0].focus();
+      announce('Champ personnalisé vide ajouté');
+    });
+  }
+
   /** Aperçu simplifié d'une identité (les valeurs réelles sont produites côté page). */
   function buildPreviewIdentity() {
     const sets = {
@@ -452,7 +627,13 @@
   /* Initialisation                                                      */
   /* ------------------------------------------------------------------ */
 
+  // Garde d'idempotence : évite tout double-branchement des écouteurs si
+  // l'initialisation était déclenchée deux fois.
+  let initialised = false;
+
   async function init() {
+    if (initialised) return;
+    initialised = true;
     initTabs();
     try {
       const tabs = await new Promise((res) => api.tabs.query({ active: true, currentWindow: true }, res));
@@ -466,6 +647,7 @@
     render();
     bindInputs();
     bindActions();
+    bindCustomFields();
     loadHistory();
 
     // Les pages internes (chrome://, about:) n'acceptent pas de content script.

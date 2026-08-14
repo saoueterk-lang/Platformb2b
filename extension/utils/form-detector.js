@@ -26,10 +26,20 @@
   ]);
 
   /** Motifs indiquant un champ de paiement — remplissage strictement interdit. */
-  const PAYMENT_RE = /(card|carte[\s_-]?(bancaire|credit|bleue)?|cc[\s_-]?(num|number|exp|cvv|cvc)|credit[\s_-]?card|cvv|cvc|cvn|security[\s_-]?code|cryptogramme|iban|bic|swift|rib|account[\s_-]?number|routing|sort[\s_-]?code|paypal|expiry|expiration|exp[\s_-]?(date|month|year))/i;
+  const PAYMENT_RE = /(\bcard[\s_-]?(number|num|holder|name|expiry|expiration)|credit[\s_-]?card|debit[\s_-]?card|carte[\s_-]?(bancaire|de[\s_-]?credit|de[\s_-]?paiement|bleue)|numero[\s_-]?de[\s_-]?carte|cc[\s_-]?(num|number|exp|cvv|cvc)|\bcvv\b|\bcvc\b|\bcvn\b|security[\s_-]?code|cryptogramme|\biban\b|\bbic\b|swift|\brib\b|account[\s_-]?number|routing|sort[\s_-]?code|paypal|\bexpiry\b|expiration|exp[\s_-]?(date|month|year))/i;
 
-  /** Motifs de données sensibles hors paiement. */
-  const SENSITIVE_RE = /(ssn|social[\s_-]?security|securite[\s_-]?sociale|nir|passport|passeport|driver[\s_-]?licen|permis[\s_-]?de[\s_-]?conduire|otp|one[\s_-]?time|2fa|mfa|code[\s_-]?(secret|sms|verification)|pin[\s_-]?code|token|api[\s_-]?key)/i;
+  /**
+   * Motifs TOUJOURS bloqués : secrets d'authentification et identifiants
+   * financiers. Aucune option ne permet de les remplir.
+   */
+  const SENSITIVE_RE = /(ssn|social[\s_-]?security|securite[\s_-]?sociale|numero[\s_-]?de[\s_-]?securite|nir\b|otp|one[\s_-]?time|2fa|mfa|code[\s_-]?(secret|sms|verification)|pin[\s_-]?code|\bcode[\s_-]?pin\b|\bpin\b(?![\s_-]*(g|terest))|token|api[\s_-]?key)/i;
+
+  /**
+   * Documents d'identité : bloqués PAR DÉFAUT, mais déblocables par l'utilisateur
+   * via l'option `security.allowIdentityDocuments` (utile pour tester un
+   * formulaire de visa, de dossier administratif, d'inscription scolaire…).
+   */
+  const IDENTITY_DOC_RE = /(passport|passeport|driver[\s_'’-]?licen|permis[\s_'’-]?de[\s_'’-]?conduire|carte[\s_'’-]?(nationale[\s_'’-]?)?(d[\s_'’-]?)?identit[ée]|\bcni\b|id[\s_'’-]?card|national[\s_'’-]?id|titre[\s_'’-]?de[\s_'’-]?sejour|residence[\s_'’-]?permit)/i;
 
   /** Motifs de CAPTCHA — on ne tente jamais de les résoudre. */
   const CAPTCHA_RE = /(captcha|recaptcha|hcaptcha|turnstile|antibot|anti[\s_-]?spam)/i;
@@ -49,8 +59,33 @@
     ['newPassword', /(new[\s_-]?password|nouveau[\s_-]?mot[\s_-]?de[\s_-]?passe|create[\s_-]?password|choisir[\s_-]?un[\s_-]?mot|password|mot[\s_-]?de[\s_-]?passe|mdp)/i],
 
     ['civility', /\b(civilit|salutation|title[\s_-]?(mr|mrs)|gender|genre|sexe|anrede)\b/i],
+    // --- Filiation (avant les règles génériques prénom/nom : plus spécifiques) ---
+    ['motherMaidenName', /((nom|name).*(jeune[\s_-]?fille|maiden|naissance.*m[eè]re)|(m[eè]re|mother).*(jeune[\s_-]?fille|maiden|nom[\s_-]?de[\s_-]?naissance))/i],
+    ['motherFirstName', /(pr[ée]nom|first[\s_-]?name|given[\s_-]?name).*(m[eè]re|mother|maman)|(m[eè]re|mother|maman).*(pr[ée]nom|first[\s_-]?name)/i],
+    ['motherLastName', /(nom|last[\s_-]?name|family[\s_-]?name|surname).*(m[eè]re|mother|maman)|(m[eè]re|mother|maman).*(nom|last[\s_-]?name|family[\s_-]?name)/i],
+    ['motherFullName', /(m[eè]re|mother|maman)/i],
+    ['fatherFirstName', /(pr[ée]nom|first[\s_-]?name|given[\s_-]?name).*(p[eè]re|father|papa)|(p[eè]re|father|papa).*(pr[ée]nom|first[\s_-]?name)/i],
+    ['fatherLastName', /(nom|last[\s_-]?name|family[\s_-]?name|surname).*(p[eè]re|father|papa)|(p[eè]re|father|papa).*(nom|last[\s_-]?name|family[\s_-]?name)/i],
+    ['fatherFullName', /(p[eè]re|father|papa)/i],
+    ['parentsNames', /(parents|filiation|nom[\s_-]?des[\s_-]?parents)/i],
+    ['spouseFirstName', /(conjoint|[ée]poux|[ée]pouse|spouse|partner|marital[\s_-]?partner)/i],
+    ['emergencyContact', /(contact[\s_-]?(d')?urgence|emergency[\s_-]?contact|personne[\s_-]?[àa][\s_-]?pr[ée]venir)/i],
+
+    // --- Documents d'identité et état civil ---
+    ['passportNumber', /(passport|passeport)/i],
+    ['drivingLicense', /(driver[\s_-]?licen|permis[\s_-]?de[\s_-]?conduire)/i],
+    ['idCardNumber', /(carte[\s_-]?(nationale[\s_-]?)?d?[\s_-]?identite|numero[\s_-]?cni|id[\s_-]?card|national[\s_-]?id)/i],
+    ['nationality', /(nationalit|nationality|citizenship|staatsangeh)/i],
+    ['birthPlace', /(lieu[\s_-]?de[\s_-]?naissance|place[\s_-]?of[\s_-]?birth|ville[\s_-]?de[\s_-]?naissance|geburtsort|born[\s_-]?in)/i],
+    ['birthCountry', /(pays[\s_-]?de[\s_-]?naissance|country[\s_-]?of[\s_-]?birth)/i],
+    ['maritalStatus', /(situation[\s_-]?(de[\s_-]?)?famil|[ée]tat[\s_-]?civil|marital[\s_-]?status|familienstand)/i],
+    ['issueDate', /(date[\s_-]?(de[\s_-]?)?(d[ée]livrance|[ée]mission)|issue[\s_-]?date|delivr[ée][\s_-]?le)/i],
+    ['expiryDate', /(date[\s_-]?(d')?expiration|expiry|expiration[\s_-]?date|valable[\s_-]?jusqu|valid[\s_-]?until)/i],
+
     ['firstName', /(first[\s_-]?name|given[\s_-]?name|prenom|prénom|forename|vorname|fname|nombre)/i],
-    ['lastName', /(last[\s_-]?name|family[\s_-]?name|surname|nom[\s_-]?de[\s_-]?famille|^nom$|lname|nachname|apellido)/i],
+    // \bnom\b capture un champ simplement libellé « Nom » ; la parenthèse
+    // négative évite d'absorber « nom complet » (traité par fullName juste après).
+    ['lastName', /(last[\s_-]?name|family[\s_-]?name|surname|nom[\s_-]?de[\s_-]?famille|lname|nachname|apellido|\bnom\b(?![\s_'’-]*(complet|and|et\b|de[\s_-]*(la|l[' ’])?[\s_-]*(societe|société|entreprise|rue|voie|domaine|fichier)|du[\s_-]*(produit|fichier|projet|site))))/i],
     ['fullName', /(full[\s_-]?name|nom[\s_-]?complet|your[\s_-]?name|votre[\s_-]?nom|name[\s_-]?(and|et)|display[\s_-]?name|nom[\s_-]?et[\s_-]?prenom)/i],
     ['username', /(user[\s_-]?name|login|identifiant|pseudo|nickname|compte)/i],
 
@@ -310,6 +345,10 @@
     if (SENSITIVE_RE.test(haystack)) {
       return { blocked: true, reason: 'donnée sensible' };
     }
+    // Documents d'identité : déblocables explicitement par l'utilisateur.
+    if (IDENTITY_DOC_RE.test(haystack) && sec.allowIdentityDocuments !== true) {
+      return { blocked: true, reason: 'document d’identité (activable dans les options)' };
+    }
     if (sec.skipCaptcha !== false && (CAPTCHA_RE.test(haystack) || el.closest('.g-recaptcha, .h-captcha, .cf-turnstile, [data-sitekey]'))) {
       return { blocked: true, reason: 'CAPTCHA (jamais résolu)' };
     }
@@ -326,6 +365,66 @@
     }
 
     return { blocked: false, reason: '' };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Champs personnalisés définis par l'utilisateur                      */
+  /* ------------------------------------------------------------------ */
+
+  /** Normalise une chaîne pour la comparaison (sans accents, minuscules). */
+  function norm(s) {
+    return String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  }
+
+  /**
+   * Recherche parmi les champs personnalisés celui qui correspond au champ HTML.
+   * La correspondance se fait sur les mots-clés (`keywords`) ou, à défaut, sur
+   * le libellé (`label`). Le champ le plus « spécifique » (mot-clé le plus long)
+   * l'emporte, ce qui évite qu'un mot-clé générique comme « nom » ne capture
+   * « nom de la mère ».
+   *
+   * @param {string} text - contexte textuel du champ HTML
+   * @param {object[]} customFields - définitions utilisateur
+   * @returns {object|null}
+   */
+  function matchCustomField(text, customFields) {
+    if (!customFields || !customFields.length) return null;
+    const hay = norm(text);
+    if (!hay) return null;
+
+    let best = null;
+    let bestLen = 0;
+
+    for (const def of customFields) {
+      if (!def || def.enabled === false) continue;
+
+      const keywords = (Array.isArray(def.keywords) ? def.keywords : String(def.keywords || '').split(','))
+        .map((k) => norm(k).trim())
+        .filter(Boolean);
+      // À défaut de mots-clés, le libellé sert de motif.
+      if (!keywords.length && def.label) keywords.push(norm(def.label));
+
+      for (const kw of keywords) {
+        let hit = false;
+        if (kw.startsWith('/') && kw.lastIndexOf('/') > 0) {
+          // Mot-clé fourni sous forme d'expression régulière : /motif/
+          try {
+            const body = kw.slice(1, kw.lastIndexOf('/'));
+            hit = new RegExp(body, 'i').test(hay);
+          } catch { hit = false; }
+        } else {
+          hit = hay.includes(kw);
+        }
+        if (hit && kw.length > bestLen) {
+          best = def;
+          bestLen = kw.length;
+        }
+      }
+    }
+    return best;
   }
 
   /** Le champ est-il déjà correctement rempli ? */
@@ -348,6 +447,20 @@
     const requiredInfo = detectRequired(el);
     const security = assessSecurity(el, text, settings);
 
+    // Un champ personnalisé correspondant prend le pas sur la détection interne.
+    const customField = matchCustomField(text, settings && settings.customFields);
+
+    /*
+     * Un champ personnalisé vaut consentement explicite de l'utilisateur : il
+     * lève le blocage « document d'identité ». En revanche, les secrets
+     * d'authentification (OTP, mot de passe) et les données bancaires restent
+     * bloqués en toutes circonstances — aucune option ne les débloque.
+     */
+    if (customField && security.blocked && /document d’identité/.test(security.reason)) {
+      security.blocked = false;
+      security.reason = '';
+    }
+
     return {
       index,
       element: el,
@@ -355,7 +468,8 @@
       inputType,
       name: el.name || el.id || '',
       text,
-      semantic: detectSemantic(el, text),
+      customField,
+      semantic: customField ? 'custom:' + (customField.id || customField.label) : detectSemantic(el, text),
       required: requiredInfo.required,
       requiredReasons: requiredInfo.reasons,
       blocked: security.blocked,

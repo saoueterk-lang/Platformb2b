@@ -133,6 +133,36 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 }
 .sample:empty { display: none; }
 
+/* ---------- Champs personnalisés ---------- */
+.addrow { display: flex; align-items: flex-end; gap: 6px; }
+
+.cflist { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.cflist:empty::after {
+  content: "Aucun champ personnalisé. Ajoutez-en un depuis un modèle ci-dessus.";
+  font-size: 11px; color: var(--mu, var(--muted)); font-style: italic;
+}
+.cfitem { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--surface); }
+.cfhead { display: flex; align-items: center; gap: 6px; }
+.cfhead .cftitle { flex: 1; font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cfhead input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; flex: none; }
+.cfbody { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.cfbody .field span { font-size: 10px; }
+.cfbody input, .cfbody select { font-size: 12px; }
+.cfrow { display: grid; grid-template-columns: 1fr 96px; gap: 6px; }
+.iconbtn {
+  border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+  border-radius: 6px; width: 26px; height: 26px; line-height: 1; cursor: pointer;
+  font-size: 14px; padding: 0; flex: none;
+}
+.iconbtn:hover { border-color: var(--danger); color: var(--danger); }
+.cfnote { font-size: 10px; color: var(--muted); margin: 2px 0 0; }
+
+.help { font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+.help summary { cursor: pointer; font-weight: 600; }
+.help[open] summary { margin-bottom: 6px; }
+.tokens { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 2px; }
+.tokens code, .help code { background: var(--surface); padding: 1px 4px; border-radius: 4px; font-size: 10px; }
+
 .history { margin: 0; padding: 0; list-style: none; font-size: 11px; max-height: 140px; overflow-y: auto; }
 .history li { padding: 4px 0; border-bottom: 1px solid var(--border); color: var(--muted); }
 

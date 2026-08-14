@@ -56,6 +56,7 @@
     <a href="#c8">8 · Modale</a>
     <a href="#c9">9 · SPA</a>
     <a href="#c10">10 · Iframe</a>
+    <a href="#c11">11 · Dossier administratif</a>
   </nav>
 
   <!-- 1 ------------------------------------------------------------ -->
@@ -224,6 +225,38 @@
     <h2>10 · Formulaire dans une iframe</h2>
     <p class="desc">Le content script est injecté dans toutes les frames (<code>all_frames: true</code>).</p>
     <iframe src="iframe-form.html" title="Formulaire de test en iframe"></iframe>
+  </section>
+
+  <!-- 11 ----------------------------------------------------------- -->
+  <section class="case" id="c11">
+    <h2>11 · Dossier administratif (filiation &amp; documents)</h2>
+    <p class="desc">
+      Teste les champs de filiation et les documents d'identité. Le passeport et la CNI
+      restent vides tant que vous n'avez pas activé <em>Options → Autoriser les documents
+      d'identité</em>, ou ajouté un champ personnalisé correspondant (onglet <em>Données</em>).
+    </p>
+    <div class="warnbox">Le code OTP en bas doit rester vide en toutes circonstances.</div>
+    <form data-case="admin">
+      <div class="grid2">
+        <div class="form-group"><label for="a-fn">Prénom</label><input id="a-fn" name="prenom" required></div>
+        <div class="form-group"><label for="a-ln">Nom</label><input id="a-ln" name="nom" required></div>
+        <div class="form-group"><label for="a-mp">Prénom de la mère</label><input id="a-mp" name="mere_prenom" required></div>
+        <div class="form-group"><label for="a-mn">Nom de jeune fille de la mère</label><input id="a-mn" name="mere_njf" required></div>
+        <div class="form-group"><label for="a-pp">Prénom du père</label><input id="a-pp" name="pere_prenom" required></div>
+        <div class="form-group"><label for="a-pn">Nom du père</label><input id="a-pn" name="pere_nom" required></div>
+        <div class="form-group"><label for="a-lieu">Lieu de naissance</label><input id="a-lieu" name="lieu_naissance" required></div>
+        <div class="form-group"><label for="a-nat">Nationalité</label><input id="a-nat" name="nationalite" required></div>
+        <div class="form-group"><label for="a-sit">Situation de famille</label>
+          <select id="a-sit" name="situation" required><option value="">--</option><option>Célibataire</option><option>Marié(e)</option><option>Pacsé(e)</option></select>
+        </div>
+        <div class="form-group"><label for="a-urg">Personne à prévenir</label><input id="a-urg" name="contact_urgence" required></div>
+        <div class="form-group"><label for="a-pass">Numéro de passeport</label><input id="a-pass" name="passeport" required></div>
+        <div class="form-group"><label for="a-cni">Numéro de carte d'identité</label><input id="a-cni" name="cni" required></div>
+        <div class="form-group"><label for="a-dos">Numéro de dossier</label><input id="a-dos" name="numero_dossier" required></div>
+        <div class="form-group"><label for="a-otp">Code OTP reçu par SMS</label><input id="a-otp" name="otp" required></div>
+      </div>
+      <div class="actions"><button type="submit" class="primary">Déposer le dossier</button></div>
+    </form>
   </section>
 </main>
 

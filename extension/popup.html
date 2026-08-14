@@ -70,7 +70,11 @@
     <h2 class="h2">Sécurité</h2>
     <label class="check"><input type="checkbox" id="skipPasswordFields"> Ne jamais remplir les mots de passe</label>
     <label class="check"><input type="checkbox" id="skipPaymentFields"> Ne jamais remplir les données bancaires</label>
-    <p class="hint">Les CAPTCHA ne sont jamais résolus et les champs pot-de-miel sont toujours ignorés.</p>
+    <label class="check"><input type="checkbox" id="allowIdentityDocuments"> Autoriser les documents d'identité (passeport, CNI, permis)</label>
+    <p class="hint">
+      Les CAPTCHA ne sont jamais résolus, les champs pot-de-miel sont toujours ignorés,
+      et les codes OTP / 2FA restent bloqués en toutes circonstances.
+    </p>
 
     <h2 class="h2">Délais (millisecondes)</h2>
     <div class="grid">
@@ -112,6 +116,40 @@
 
     <button type="button" id="btn-sample" class="btn">Aperçu d'une identité générée</button>
     <pre id="sample" class="sample" aria-live="polite"></pre>
+
+    <h2 class="h2">Champs personnalisés</h2>
+    <p class="hint">
+      Ajoutez vos propres champs (passeport, prénom de la mère…). AutoForm les
+      reconnaîtra sur n'importe quel formulaire grâce aux mots-clés.
+    </p>
+
+    <div class="addrow">
+      <label class="field" style="flex:1">
+        <span>Ajouter depuis un modèle</span>
+        <select id="tpl-select">
+          <option value="">-- Choisir un modèle --</option>
+        </select>
+      </label>
+      <button type="button" id="btn-add-tpl" class="btn">Ajouter</button>
+      <button type="button" id="btn-add-blank" class="btn">Champ vide</button>
+    </div>
+
+    <ul id="custom-list" class="cflist" aria-label="Champs personnalisés définis"></ul>
+
+    <details class="help">
+      <summary>Aide : jetons utilisables dans la valeur</summary>
+      <ul class="tokens">
+        <li><code>{{digits:6}}</code> — 6 chiffres aléatoires</li>
+        <li><code>{{letters:3}}</code> — 3 lettres majuscules</li>
+        <li><code>{{random:8}}</code> — 8 caractères alphanumériques</li>
+        <li><code>{{motherFirstName}}</code>, <code>{{fatherLastName}}</code>, <code>{{passportNumber}}</code>, <code>{{birthPlace}}</code>… — valeurs de l'identité générée</li>
+        <li><code>{{date}}</code>, <code>{{year}}</code>, <code>{{timestamp}}</code></li>
+      </ul>
+      <p class="hint">
+        Mots-clés : séparez-les par des virgules. Une expression régulière est
+        acceptée entre barres obliques, par ex. <code>/n[°o]\s*passeport/</code>.
+      </p>
+    </details>
   </section>
 
   <!-- ================= Onglet SITES ================= -->
@@ -136,6 +174,9 @@
     <span class="version">v1.0.0</span>
   </footer>
 
+  <!-- Modules réutilisés côté popup (catalogue de modèles, fusion des réglages) -->
+  <script src="utils/logger.js"></script>
+  <script src="utils/settings.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

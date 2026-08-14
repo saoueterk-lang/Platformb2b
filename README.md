@@ -208,12 +208,58 @@ Le clic simule une séquence complète `pointerdown → mousedown → focus → 
   demande a bien été… »), absence de nouvelle étape, CAPTCHA, limite `maxSteps`
   (10 par défaut) ou interruption utilisateur.
 
-### 5 · Options
+### 5 · Champs personnalisés
+
+Onglet **Données → Champs personnalisés** : ajoutez vos propres champs pour tout
+formulaire non couvert par la détection native (passeport, filiation, numéro de
+dossier interne…). Chaque champ combine :
+
+| Propriété | Rôle |
+| --- | --- |
+| **Libellé** | Nom affiché dans l'interface |
+| **Mots-clés** | Motifs de reconnaissance, séparés par des virgules. Une expression régulière est acceptée entre barres obliques : `/n[°o]\s*passeport/` |
+| **Valeur** | Valeur littérale ou gabarit à jetons |
+| **Mode** | `Gabarit` (jetons développés), `Fixe` (valeur telle quelle), `Aléatoire` |
+| **Activation** | Case à cocher, sans supprimer la définition |
+
+**13 modèles prêts à l'emploi** ajoutables en un clic : numéro de passeport, CNI,
+permis de conduire, prénom/nom du père, prénom/nom de la mère, nom de jeune fille,
+lieu de naissance, nationalité, situation de famille, personne à prévenir, numéro
+de dossier.
+
+**Jetons disponibles dans une valeur**
+
+| Jeton | Résultat |
+| --- | --- |
+| `{{digits:6}}` | 6 chiffres aléatoires |
+| `{{letters:3}}` | 3 lettres majuscules |
+| `{{random:8}}` | 8 caractères alphanumériques |
+| `{{timestamp}}` | horodatage court (garantit l'unicité) |
+| `{{date}}` / `{{year}}` | date du jour / année courante |
+| `{{motherFirstName}}`, `{{fatherLastName}}`, `{{passportNumber}}`, `{{birthPlace}}`, `{{firstName}}`… | n'importe quelle propriété de l'identité générée |
+
+Exemple : `Dossier AB-{{digits:4}} — {{motherMaidenName}}` → `Dossier AB-7412 — Moreau`.
+
+**Résolution des conflits** : lorsqu'un champ HTML correspond à plusieurs
+définitions, c'est le **mot-clé le plus long** qui gagne — « nom de la mère »
+l'emporte donc sur « nom ». Un champ personnalisé est également prioritaire sur
+la détection sémantique interne.
+
+#### Filiation et documents d'identité en natif
+
+Ces catégories sont désormais reconnues **sans configuration** : prénom/nom du
+père et de la mère, nom de jeune fille, nom des parents, conjoint, personne à
+prévenir, lieu et pays de naissance, nationalité, situation de famille, dates de
+délivrance et d'expiration. Les identités générées sont **cohérentes entre elles** :
+le père porte le nom de famille de l'enfant, la mère un nom de jeune fille distinct,
+et la date d'expiration d'un document est toujours postérieure à sa délivrance.
+
+### 6 · Options
 
 Popup à 4 onglets — **Action** (activation globale/par site, mode manuel ou
 automatique), **Options** (comportement, sécurité, 6 délais réglables),
-**Données** (localisation + 10 champs personnalisables, aperçu d'identité),
-**Sites** (domaines exclus, historique des 50 dernières sessions).
+**Données** (localisation, 10 champs prédéfinis, champs personnalisés, aperçu
+d'identité), **Sites** (domaines exclus, historique des 50 dernières sessions).
 
 ---
 
@@ -225,7 +271,8 @@ automatique), **Options** (comportement, sécurité, 6 délais réglables),
 | Mot de passe de création | Ignoré par défaut ; peut être activé dans les options |
 | Carte bancaire, CVV, IBAN, BIC, RIB | **Jamais remplis** (`cc-*`, motifs FR/EN) |
 | CAPTCHA (reCAPTCHA, hCaptcha, Turnstile) | **Jamais résolu** ; la session s'arrête et l'utilisateur est prévenu |
-| Numéro de sécurité sociale, passeport, OTP, 2FA, clés d'API | **Jamais remplis** |
+| Numéro de sécurité sociale, OTP, 2FA, code PIN, clés d'API | **Jamais remplis**, aucune option ne les débloque |
+| Passeport, CNI, permis de conduire | Bloqués **par défaut** ; déblocables via *Options → Autoriser les documents d'identité*, ou par l'ajout d'un champ personnalisé correspondant (consentement explicite) |
 | Champs pot-de-miel | Détectés et laissés vides (les remplir trahirait un robot) |
 | Boutons destructeurs ou payants | Jamais cliqués automatiquement |
 | Motifs personnalisés | Liste noire éditable dans `config/settings.json` |
@@ -300,7 +347,7 @@ Réglages par défaut : [`extension/config/settings.json`](extension/config/sett
 
 ```bash
 npm install     # jsdom (unique dépendance, en dev)
-npm test        # 74 tests unitaires
+npm test        # 133 tests unitaires
 npm run lint    # syntaxe, JSON, CSP, cohérence du manifeste
 ```
 
@@ -316,6 +363,11 @@ Couverture (`tests/run-tests.mjs`) :
 | Boutons | choix de « Continuer », rejet de « Annuler », pénalité de la barre de nav, refus des boutons de paiement, clic réel |
 | Modales & dynamique | restriction à la modale ouverte, exclusion des champs cachés/désactivés/en lecture seule/déjà remplis |
 | Réglages | exclusions, surcharges par site, fusion profonde |
+| Filiation | prénom/nom du père et de la mère, nom de jeune fille, lieu de naissance, nationalité, situation de famille ; cohérence des liens (père ↔ nom de famille, expiration > délivrance) |
+| Documents d'identité | passeport/CNI bloqués par défaut, débloqués par l'option, OTP et carte bancaire bloqués en toutes circonstances |
+| Champs personnalisés | détection par mot-clé et par regex, priorité au mot-clé le plus long, modes gabarit/fixe/aléatoire, champ désactivé, développement des jetons |
+| Libellés ambigus | non-régression : « Nom » vs « Nom complet » vs « Nom de la société », « Carte d'identité » vs « carte bancaire », « shipping » vs « code PIN » |
+| Popup | ajout depuis un modèle, refus des doublons, champ vide, suppression, persistance, accessibilité des contrôles générés |
 | Manifeste | MV3, service worker, permissions minimales, zéro `host_permission`, fichiers référencés, clé Gecko |
 
 ### Scénarios de la spécification
@@ -340,7 +392,8 @@ npx --yes http-server demo -p 8080     # ou : python3 -m http.server 8080 --dire
 Dix cas de test sur `http://localhost:8080` : contact simple, inscription avec
 contraintes HTML5, wizard 3 étapes, validation AJAX, champs conditionnels,
 reCAPTCHA, données bancaires (doivent rester vides), modale `<dialog>`, rendu SPA
-avec `pushState`, et formulaire en iframe.
+avec `pushState`, formulaire en iframe, et **dossier administratif** (filiation,
+passeport, CNI, OTP) pour valider les champs personnalisés.
 
 ---
 

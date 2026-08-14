@@ -466,7 +466,304 @@ console.log('\n■ Réglages, exclusions et surcharges par site');
 }
 
 /* ================================================================== */
-/* 9. Cohérence du manifeste                                           */
+/* 9. Filiation et documents d'identité                                */
+/* ================================================================== */
+
+console.log('\n■ Filiation et état civil');
+
+{
+  const { AutoForm } = makeEnv(`
+    <form>
+      <label for="f1">Prénom de la mère</label><input id="f1" name="mere_prenom" required>
+      <label for="f2">Nom de jeune fille de la mère</label><input id="f2" name="mere_njf" required>
+      <label for="f3">Prénom du père</label><input id="f3" name="pere_prenom" required>
+      <label for="f4">Nom du père</label><input id="f4" name="pere_nom" required>
+      <label for="f5">Lieu de naissance</label><input id="f5" name="lieu_naissance" required>
+      <label for="f6">Nationalité</label><input id="f6" name="nationalite" required>
+      <label for="f7">Situation de famille</label><input id="f7" name="situation" required>
+      <label for="f8">Personne à prévenir</label><input id="f8" name="urgence" required>
+      <label for="f9">Prénom</label><input id="f9" name="prenom" required>
+      <label for="f10">Nom</label><input id="f10" name="nom" required>
+    </form>
+  `);
+  const { fields } = AutoForm.FormDetector.scan(DEFAULT_SETTINGS);
+  const sem = (n) => fields.find((f) => f.name === n).semantic;
+
+  test('prénom de la mère', () => eq(sem('mere_prenom'), 'motherFirstName'));
+  test('nom de jeune fille', () => eq(sem('mere_njf'), 'motherMaidenName'));
+  test('prénom du père', () => eq(sem('pere_prenom'), 'fatherFirstName'));
+  test('nom du père', () => eq(sem('pere_nom'), 'fatherLastName'));
+  test('lieu de naissance', () => eq(sem('lieu_naissance'), 'birthPlace'));
+  test('nationalité', () => eq(sem('nationalite'), 'nationality'));
+  test('situation de famille', () => eq(sem('situation'), 'maritalStatus'));
+  test('personne à prévenir', () => eq(sem('urgence'), 'emergencyContact'));
+  // Régression : les règles de filiation ne doivent pas capturer les champs simples.
+  test('« Prénom » simple reste firstName', () => eq(sem('prenom'), 'firstName'));
+  test('« Nom » simple reste lastName', () => eq(sem('nom'), 'lastName'));
+}
+
+{
+  const { AutoForm } = makeEnv('<form></form>');
+  const id = AutoForm.DataGenerator.getIdentity({ country: 'FR' }, true);
+
+  test('le père porte le même nom que l’enfant', () => eq(id.fatherLastName, id.lastName));
+  test('le nom de jeune fille de la mère diffère du nom de famille', () => {
+    assert(id.motherMaidenName !== id.lastName, 'les deux noms sont identiques');
+  });
+  test('numéro de passeport FR au bon format', () => {
+    assert(/^\d{2}[A-Z]{2}\d{4}[A-Z]$/.test(id.passportNumber), 'passeport : ' + id.passportNumber);
+  });
+  test('date d’expiration postérieure à la date de délivrance', () => {
+    const y = (d) => parseInt(d.slice(-4), 10);
+    assert(y(id.expiryDate) > y(id.issueDate), `${id.issueDate} → ${id.expiryDate}`);
+  });
+}
+
+console.log('\n■ Documents d’identité (blocage conditionnel)');
+
+{
+  const html = `
+    <form>
+      <label for="d1">Numéro de passeport</label><input id="d1" name="passeport" required>
+      <label for="d2">Numéro de carte d'identité</label><input id="d2" name="cni" required>
+      <label for="d3">Code OTP reçu par SMS</label><input id="d3" name="otp" required>
+      <label for="d4">Numéro de carte bancaire</label><input id="d4" name="card_number" required>
+    </form>`;
+
+  const { AutoForm: A1 } = makeEnv(html);
+  const f1 = A1.FormDetector.scan(DEFAULT_SETTINGS).fields;
+  test('passeport bloqué par défaut', () => assert(f1.find((f) => f.name === 'passeport').blocked));
+  test('CNI bloquée par défaut', () => assert(f1.find((f) => f.name === 'cni').blocked));
+
+  const allow = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+  allow.security.allowIdentityDocuments = true;
+  const { AutoForm: A2 } = makeEnv(html);
+  const f2 = A2.FormDetector.scan(allow).fields;
+  test('passeport débloqué par l’option', () => assert(!f2.find((f) => f.name === 'passeport').blocked));
+  test('CNI débloquée par l’option', () => assert(!f2.find((f) => f.name === 'cni').blocked));
+  test('OTP reste bloqué même avec l’option', () => assert(f2.find((f) => f.name === 'otp').blocked));
+  test('carte bancaire reste bloquée même avec l’option', () => assert(f2.find((f) => f.name === 'card_number').blocked));
+}
+
+/* ================================================================== */
+/* 10. Champs personnalisés                                            */
+/* ================================================================== */
+
+console.log('\n■ Champs personnalisés définis par l’utilisateur');
+
+await (async () => {
+  const settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+  settings.delays = { betweenFields: 0 };
+  settings.highlightFields = false;
+  settings.customFields = [
+    { id: 'passportNumber', label: 'Passeport', keywords: 'passeport, passport', value: '{{passportNumber}}', mode: 'template', enabled: true },
+    { id: 'dossier', label: 'N° dossier', keywords: 'numero de dossier, dossier', value: 'REF-{{digits:6}}', mode: 'template', enabled: true },
+    { id: 'fixe', label: 'Service', keywords: 'service demande', value: 'Service juridique', mode: 'fixed', enabled: true },
+    { id: 'off', label: 'Désactivé', keywords: 'matricule', value: 'NON', mode: 'fixed', enabled: false },
+    { id: 'regex', label: 'Regex', keywords: '/n[°o]\\s*agent/', value: 'AG-{{digits:4}}', mode: 'template', enabled: true }
+  ];
+
+  const { window, AutoForm } = makeEnv(`
+    <form>
+      <label for="x1">Numéro de passeport</label><input id="x1" name="passeport" required>
+      <label for="x2">Numéro de dossier</label><input id="x2" name="dossier" required>
+      <label for="x3">Service demandé</label><input id="x3" name="service" required>
+      <label for="x4">Matricule</label><input id="x4" name="matricule" required>
+      <label for="x5">N° agent</label><input id="x5" name="agent" required>
+      <label for="x6">Prénom</label><input id="x6" name="prenom" required>
+    </form>
+  `);
+
+  const { fields } = AutoForm.FormDetector.scan(settings);
+  const by = (n) => fields.find((f) => f.name === n);
+
+  test('champ personnalisé reconnu par mot-clé', () => assert(by('dossier').customField, 'non détecté'));
+  test('sémantique préfixée « custom: »', () => eq(by('dossier').semantic, 'custom:dossier'));
+  test('champ personnalisé désactivé ignoré', () => assert(!by('matricule').customField));
+  test('mot-clé sous forme d’expression régulière', () => {
+    assert(by('agent').customField && by('agent').customField.id === 'regex');
+  });
+  test('champ non couvert conserve sa détection native', () => eq(by('prenom').semantic, 'firstName'));
+  test('un champ personnalisé lève le blocage « document d’identité »', () => {
+    assert(!by('passeport').blocked, 'raison : ' + by('passeport').blockedReason);
+  });
+
+  const fillable = AutoForm.FormDetector.selectFillable(fields, settings);
+  await AutoForm.FormFiller.fillAll(fillable, settings, {});
+  const $ = (s) => window.document.querySelector(s);
+
+  test('gabarit {{digits:6}} développé', () => assert(/^REF-\d{6}$/.test($('#x2').value), $('#x2').value));
+  test('mode « fixe » écrit la valeur telle quelle', () => eq($('#x3').value, 'Service juridique'));
+  test('gabarit d’identité {{passportNumber}} développé', () => {
+    assert(/^\d{2}[A-Z]{2}\d{4}[A-Z]$/.test($('#x1').value), $('#x1').value);
+  });
+  // Un champ personnalisé désactivé n'impose pas sa valeur ; le champ reste
+  // néanmoins rempli par la détection native puisqu'il est obligatoire.
+  test('champ personnalisé désactivé n’impose pas sa valeur', () => {
+    assert($('#x4').value !== 'NON', 'la valeur désactivée a été appliquée');
+  });
+
+  test('mot-clé le plus spécifique l’emporte', () => {
+    const s2 = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+    s2.customFields = [
+      { id: 'generique', label: 'Nom', keywords: 'nom', value: 'GEN', mode: 'fixed', enabled: true },
+      { id: 'precis', label: 'Nom de la mère', keywords: 'nom de la mere', value: 'PRECIS', mode: 'fixed', enabled: true }
+    ];
+    const { AutoForm: A } = makeEnv('<form><label for="z">Nom de la mère</label><input id="z" name="m" required></form>');
+    const f = A.FormDetector.scan(s2).fields[0];
+    eq(f.customField.id, 'precis');
+  });
+})();
+
+{
+  const { AutoForm } = makeEnv('<form></form>');
+  const G = AutoForm.DataGenerator;
+  const id = G.getIdentity({ country: 'FR' }, true);
+
+  test('jeton {{letters:3}} développé', () => assert(/^[A-Z]{3}$/.test(G.expandTemplate('{{letters:3}}', id))));
+  test('jeton {{year}} développé', () => eq(G.expandTemplate('{{year}}', id), String(new Date().getFullYear())));
+  test('jeton inconnu laissé intact', () => eq(G.expandTemplate('{{inexistant}}', id), '{{inexistant}}'));
+  test('texte mixte correctement développé', () => {
+    assert(/^Dossier AB-\d{4} de .+$/.test(G.expandTemplate('Dossier AB-{{digits:4}} de {{firstName}}', id)));
+  });
+  test('mode « random » sans valeur produit une chaîne plausible', () => {
+    const v = G.customValue({ id: 'inconnu', mode: 'random' }, id);
+    assert(/^[A-Z]{2}\d{6}$/.test(v), v);
+  });
+  test('catalogue de modèles exposé', () => {
+    const t = AutoForm.Settings.CUSTOM_FIELD_TEMPLATES;
+    assert(Array.isArray(t) && t.length >= 10, 'catalogue trop court');
+    assert(t.some((x) => x.id === 'passportNumber') && t.some((x) => x.id === 'motherFirstName'));
+  });
+}
+
+/* ================================================================== */
+/* 10 bis. Non-régression sur des libellés ambigus du monde réel        */
+/* ================================================================== */
+
+console.log('\n■ Libellés ambigus (non-régression)');
+
+{
+  // [libellé, sémantique attendue, doit être bloqué ?]
+  const CASES = [
+    ['Nom', 'lastName', false],
+    ['Nom complet', 'fullName', false],
+    ['Nom de la société', 'company', false],
+    ['Nom du produit', 'text', false],
+    ['Adresse de livraison', 'address', false],
+    ['Ville', 'city', false],
+    ['Numéro de carte bancaire', null, true],
+    ["Carte d'identité", null, true],
+    ['Code PIN', null, true],
+    ['Expiration de la carte', null, true],
+    ['Nom de jeune fille de la mère', 'motherMaidenName', false]
+  ];
+
+  for (const [label, expected, blocked] of CASES) {
+    const { AutoForm } = makeEnv(`<form><label for="i">${label}</label><input id="i" name="champ"></form>`);
+    const f = AutoForm.FormDetector.scan(DEFAULT_SETTINGS).fields[0];
+    test(`« ${label} »${blocked ? ' → bloqué' : ' → ' + expected}`, () => {
+      if (blocked) assert(f.blocked, 'devrait être bloqué, or : ' + f.semantic);
+      else {
+        assert(!f.blocked, 'ne devrait pas être bloqué : ' + f.blockedReason);
+        eq(f.semantic, expected);
+      }
+    });
+  }
+}
+
+/* ================================================================== */
+/* 10 ter. Interface du popup (gestion des champs personnalisés)        */
+/* ================================================================== */
+
+console.log('\n■ Popup : gestion des champs personnalisés');
+
+await (async () => {
+  const html = readFileSync(resolve(EXT, 'popup.html'), 'utf8');
+  const dom = new JSDOM(html, {
+    url: 'chrome-extension://test/popup.html',
+    runScripts: 'outside-only',
+    pretendToBeVisual: true,
+    virtualConsole: quietConsole()
+  });
+  const w = dom.window;
+  const store = {};
+
+  w.chrome = {
+    runtime: {
+      onMessage: { addListener() {} },
+      sendMessage: (m, cb) => cb && cb({ ok: true, history: [] }),
+      lastError: null,
+      getURL: (p) => p
+    },
+    storage: {
+      local: {
+        get(k, cb) { const o = {}; if (typeof k === 'string' && k in store) o[k] = store[k]; cb(o); },
+        set(o, cb) { Object.assign(store, o); cb && cb(); },
+        remove(k, cb) { delete store[k]; cb && cb(); }
+      }
+    },
+    tabs: { query: (q, cb) => cb([{ id: 1, url: 'https://exemple.test/form' }]) }
+  };
+
+  for (const f of ['utils/logger.js', 'utils/settings.js', 'popup.js']) {
+    w.eval(readFileSync(resolve(EXT, f), 'utf8'));
+  }
+  await new Promise((r) => w.document.addEventListener('DOMContentLoaded', r, { once: true }));
+  await new Promise((r) => setTimeout(r, 200));
+
+  const $ = (s) => w.document.querySelector(s);
+  const click = (sel) => $(sel).dispatchEvent(new w.Event('click', { bubbles: true }));
+  const settle = () => new Promise((r) => setTimeout(r, 150));
+
+  test('catalogue de modèles proposé dans la liste', () => {
+    assert($('#tpl-select').options.length - 1 >= 10, 'trop peu de modèles');
+  });
+  test('liste des champs vide au départ', () => eq($('#custom-list').children.length, 0));
+  test('case « autoriser les documents d’identité » présente', () => assert($('#allowIdentityDocuments')));
+
+  $('#tpl-select').value = 'passportNumber';
+  click('#btn-add-tpl');
+  await settle();
+
+  test('ajout depuis un modèle', () => {
+    eq($('#custom-list').children.length, 1);
+    eq($('#custom-list .cftitle').textContent, 'Numéro de passeport');
+  });
+  test('modèle persisté dans le stockage', () => {
+    eq(store.settings.customFields.length, 1);
+    eq(store.settings.customFields[0].value, '{{passportNumber}}');
+  });
+  test('modèle déjà utilisé grisé dans la liste', () => {
+    const opt = [...$('#tpl-select').options].find((o) => o.value === 'passportNumber');
+    assert(opt.disabled, 'le modèle devrait être désactivé');
+  });
+  await test('ajout en double impossible', async () => {
+    $('#tpl-select').value = 'passportNumber';
+    click('#btn-add-tpl');
+    await settle();
+    eq(store.settings.customFields.length, 1);
+  });
+
+  click('#btn-add-blank');
+  await settle();
+  test('ajout d’un champ vide', () => eq(store.settings.customFields.length, 2));
+
+  click('#custom-list .cfitem:last-child .iconbtn');
+  await settle();
+  test('suppression d’un champ', () => eq(store.settings.customFields.length, 1));
+
+  test('bouton de suppression accessible (aria-label)', () => {
+    assert($('#custom-list .iconbtn').getAttribute('aria-label').includes('Supprimer'));
+  });
+  test('case d’activation associée à un label', () => {
+    const cb = $('#custom-list input[type="checkbox"]');
+    assert(w.document.querySelector(`label[for="${cb.id}"]`), 'label manquant');
+  });
+})();
+
+/* ================================================================== */
+/* 11. Cohérence du manifeste                                          */
 /* ================================================================== */
 
 console.log('\n■ Manifeste');

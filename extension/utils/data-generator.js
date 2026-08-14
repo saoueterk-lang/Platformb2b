@@ -171,6 +171,21 @@
     const uniq = Date.now().toString(36).slice(-4);
     const emailLocal = `${slug(firstName)}.${slug(lastName)}.${uniq}`;
 
+    // --- Filiation : les parents partagent le nom de famille (mère : nom de jeune fille) ---
+    const fatherFirstName = pick(ds.firstNamesM);
+    const motherFirstName = pick(ds.firstNamesF);
+    let motherMaidenName = pick(ds.lastNames);
+    // On évite que le nom de jeune fille de la mère soit identique au nom de famille.
+    if (motherMaidenName === lastName) motherMaidenName = pick(ds.lastNames.filter((n) => n !== lastName));
+
+    // --- Documents d'identité (numéros manifestement factices) ---
+    const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const L = () => letters[rand(letters.length)];
+    const passportNumber =
+      country === 'FR' ? `${rand(10)}${rand(10)}${L()}${L()}${rand(10)}${rand(10)}${rand(10)}${rand(10)}${L()}`
+      : country === 'US' ? `${rand(9) + 1}${String(rand(100000000)).padStart(8, '0')}`
+      : `${L()}${L()}${String(rand(10000000)).padStart(7, '0')}`;
+
     const identity = {
       gender,
       civility: gender === 'M' ? (country === 'FR' ? 'M.' : 'Mr') : country === 'FR' ? 'Mme' : 'Ms',
@@ -202,6 +217,29 @@
       birthMonth: pad(birth.getMonth() + 1),
       birthYear: String(birth.getFullYear()),
       age: String(now.getFullYear() - birth.getFullYear()),
+      // --- Filiation ---
+      fatherFirstName,
+      fatherLastName: lastName,
+      fatherFullName: `${fatherFirstName} ${lastName}`,
+      motherFirstName,
+      motherLastName: motherMaidenName,
+      motherMaidenName,
+      motherFullName: `${motherFirstName} ${motherMaidenName}`,
+      parentsNames: `${fatherFirstName} ${lastName} et ${motherFirstName} ${motherMaidenName}`,
+      spouseFirstName: gender === 'M' ? pick(ds.firstNamesF) : pick(ds.firstNamesM),
+      emergencyContact: `${pick(ds.firstNamesF)} ${pick(ds.lastNames)}`,
+
+      // --- Documents d'identité (valeurs factices, format plausible) ---
+      passportNumber,
+      idCardNumber: `${String(rand(1000000000000)).padStart(12, '0')}`,
+      drivingLicense: `${String(rand(1000000000000)).padStart(12, '0')}`,
+      nationality: country === 'FR' ? 'Française' : ds.countryName,
+      birthPlace: pick(ds.cities).name,
+      birthCountry: ds.countryName,
+      issueDate: formatDate(new Date(now.getFullYear() - 3, rand(12), 1 + rand(28)), ds.dateFormat),
+      expiryDate: formatDate(new Date(now.getFullYear() + 7, rand(12), 1 + rand(28)), ds.dateFormat),
+      maritalStatus: country === 'FR' ? pick(['Célibataire', 'Marié(e)', 'Pacsé(e)']) : pick(['Single', 'Married']),
+
       company: pick(ds.companies),
       jobTitle: pick(ds.jobTitles),
       website: `https://www.${slug(lastName)}-${uniq}.example.com`,
@@ -264,6 +302,29 @@
       birthMonth: identity.birthMonth,
       birthYear: identity.birthYear,
       age: identity.age,
+      // Filiation
+      fatherFirstName: identity.fatherFirstName,
+      fatherLastName: identity.fatherLastName,
+      fatherFullName: identity.fatherFullName,
+      motherFirstName: identity.motherFirstName,
+      motherLastName: identity.motherLastName,
+      motherMaidenName: identity.motherMaidenName,
+      motherFullName: identity.motherFullName,
+      parentsNames: identity.parentsNames,
+      spouseFirstName: identity.spouseFirstName,
+      emergencyContact: identity.emergencyContact,
+
+      // Documents d'identité
+      passportNumber: identity.passportNumber,
+      idCardNumber: identity.idCardNumber,
+      drivingLicense: identity.drivingLicense,
+      nationality: identity.nationality,
+      birthPlace: identity.birthPlace,
+      birthCountry: identity.birthCountry,
+      issueDate: identity.issueDate,
+      expiryDate: identity.expiryDate,
+      maritalStatus: identity.maritalStatus,
+
       company: identity.company,
       jobTitle: identity.jobTitle,
       website: identity.website,
@@ -383,6 +444,60 @@
   /* API publique                                                        */
   /* ------------------------------------------------------------------ */
 
+  /* ------------------------------------------------------------------ */
+  /* Champs personnalisés définis par l'utilisateur                      */
+  /* ------------------------------------------------------------------ */
+
+  /**
+   * Remplace les jetons d'un gabarit de valeur personnalisée :
+   *   {{firstName}}      → une propriété de l'identité courante
+   *   {{random:8}}       → 8 caractères alphanumériques aléatoires
+   *   {{digits:6}}       → 6 chiffres aléatoires
+   *   {{letters:3}}      → 3 lettres majuscules
+   *   {{date}} / {{year}}→ date du jour / année courante
+   *   {{timestamp}}      → horodatage court, utile pour garantir l'unicité
+   */
+  function expandTemplate(template, identity) {
+    return String(template).replace(/\{\{\s*([a-zA-Z]+)(?::(\d+))?\s*\}\}/g, (whole, key, arg) => {
+      const n = arg ? parseInt(arg, 10) : 0;
+      switch (key) {
+        case 'random':
+          return Array.from({ length: n || 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[rand(32)]).join('');
+        case 'digits':
+          return Array.from({ length: n || 6 }, () => rand(10)).join('');
+        case 'letters':
+          return Array.from({ length: n || 3 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[rand(24)]).join('');
+        case 'timestamp':
+          return Date.now().toString(36).slice(-6).toUpperCase();
+        case 'year':
+          return String(new Date().getFullYear());
+        case 'date':
+          return formatDate(new Date(), (identity.dataset && identity.dataset.dateFormat) || 'DD/MM/YYYY');
+        default:
+          // Toute propriété de l'identité est utilisable comme jeton.
+          return identity[key] !== undefined ? String(identity[key]) : whole;
+      }
+    });
+  }
+
+  /**
+   * Retourne la valeur d'un champ personnalisé.
+   * @param {object} def - { id, label, keywords, value, mode }
+   *   mode : 'fixed' (valeur telle quelle) | 'template' (jetons) | 'random'
+   */
+  function customValue(def, identity) {
+    if (!def) return '';
+    const raw = def.value || '';
+    if (def.mode === 'random' || (!raw && def.mode !== 'fixed')) {
+      // Sans valeur saisie, on retombe sur une propriété d'identité de même nom,
+      // sinon sur une chaîne aléatoire lisible.
+      if (identity[def.id] !== undefined) return String(identity[def.id]);
+      return expandTemplate('{{letters:2}}{{digits:6}}', identity);
+    }
+    if (def.mode === 'fixed') return raw;
+    return expandTemplate(raw, identity);
+  }
+
   let cachedIdentity = null;
   let cachedKey = '';
 
@@ -409,10 +524,19 @@
 
     valueFor,
     conform,
+    expandTemplate,
+    customValue,
 
     /** Valeur finale prête à être écrite dans le champ. */
     generate(field, settings) {
       const identity = this.getIdentity(settings);
+
+      // Un champ personnalisé défini par l'utilisateur est prioritaire sur
+      // toute heuristique interne.
+      if (field.customField) {
+        return conform(customValue(field.customField, identity), field);
+      }
+
       const raw = valueFor(field.semantic, identity, field);
       return conform(raw, field);
     }
